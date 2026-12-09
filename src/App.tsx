@@ -49,8 +49,7 @@ import { imageOptimizer } from './utils/imageOptimizer';
 import { AlertCircle, Sparkles, X } from 'lucide-react';
 
 import { ProcessingToast } from './components/ProcessingToast';
-import { toJpeg, getFontEmbedCSS } from 'html-to-image';
-import { setDpiInJpegDataUrl } from './utils/imageUtils';
+import { captureCanvasAs300DpiJpeg, dataUrlToBlob } from './utils/albumExporter';
 
 export default function App() {
   const { isVip } = useAuth();
@@ -944,50 +943,28 @@ export default function App() {
     });
   };
 
-  // Standard 300 DPI Print Dimensions (5906 x 4134 for 50x35cm album)
-  const getPrintDimensions = (aspectRatio: string) => {
-    const parts = aspectRatio.split(':').map(Number);
-    const w = parts[0] || 50;
-    const h = parts[1] || 35;
-    return {
-      width: Math.round((w / 2.54) * 300),
-      height: Math.round((h / 2.54) * 300)
-    };
-  };
-
   // Get Canvas Image Data URL for Order Submission (High-Resolution 300DPI JPEG)
   const handleGetDesignDataUrl = async (): Promise<string | null> => {
-    const currentRef = posterRef.current;
-    if (!currentRef) return null;
-    return new Promise((resolve) => {
-      setIsExporting(true);
-      setTimeout(async () => {
-        try {
-          const { width: targetWidth } = getPrintDimensions(currentPage.posterSettings.aspectRatio);
-          const baseWidth = 820;
-          const elemWidth = currentRef.offsetWidth || baseWidth;
-          const pixelRatio = targetWidth / elemWidth;
+    if (!posterRef.current) return null;
+    setActiveSlotIndex(null);
+    setSelectedTextId(null);
+    setIsExporting(true);
+    try {
+      await new Promise((r) => setTimeout(r, 250));
+      const targetRef = posterRef.current;
+      if (!targetRef) return null;
 
-          const fontEmbedCSS = await getFontEmbedCSS(currentRef);
-
-          const rawDataUrl = await toJpeg(currentRef, {
-            pixelRatio: pixelRatio,
-            quality: 0.96,
-            backgroundColor: currentPage.posterSettings.bgColor || '#ffffff',
-            cacheBust: true,
-            fontEmbedCSS: fontEmbedCSS,
-          });
-
-          const finalUrl = setDpiInJpegDataUrl(rawDataUrl, 300);
-          setIsExporting(false);
-          resolve(finalUrl);
-        } catch (err) {
-          console.error('Failed to capture high-res canvas at 300 DPI:', err);
-          setIsExporting(false);
-          resolve(null);
-        }
-      }, 500);
-    });
+      return await captureCanvasAs300DpiJpeg(
+        targetRef,
+        currentPage.posterSettings.aspectRatio || '50:35',
+        currentPage.posterSettings.bgColor || '#ffffff'
+      );
+    } catch (err) {
+      console.error('Failed to capture high-res canvas at 300 DPI:', err);
+      return null;
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   // Export and Upload all album pages sequentially at 300 DPI for complete project submission
@@ -995,10 +972,11 @@ export default function App() {
     projectFolder: string,
     onProgress?: (current: number, total: number, message: string) => void
   ): Promise<Array<{ pageNumber: number; url: string }> | false> => {
-    const currentRef = posterRef.current;
-    if (!currentRef || pages.length === 0) return false;
+    if (!posterRef.current || pages.length === 0) return false;
 
     const savedIndex = activePageIndex;
+    setActiveSlotIndex(null);
+    setSelectedTextId(null);
     setIsExporting(true);
     let success = true;
     const uploadedPages: Array<{ pageNumber: number; url: string }> = [];
@@ -1011,26 +989,21 @@ export default function App() {
 
         // Switch to the target page to render its elements
         setActivePageIndex(i);
-        // Allow React state & images to paint
-        await new Promise((r) => setTimeout(r, 450));
+        // Allow React state & DOM to commit before waiting for all images/fonts inside captureCanvasAs300DpiJpeg
+        await new Promise((r) => setTimeout(r, 280));
+
+        const targetRef = posterRef.current;
+        if (!targetRef) {
+          throw new Error(`Không tìm thấy khung thiết kế ở trang ${i + 1}.`);
+        }
 
         const pageItem = pages[i];
-        const { width: targetWidth } = getPrintDimensions(pageItem.posterSettings.aspectRatio);
-        const elemWidth = currentRef.offsetWidth || 820;
-        const pixelRatio = targetWidth / elemWidth;
+        const finalUrl = await captureCanvasAs300DpiJpeg(
+          targetRef,
+          pageItem.posterSettings.aspectRatio || '50:35',
+          pageItem.posterSettings.bgColor || '#ffffff'
+        );
 
-        const fontEmbedCSS = await getFontEmbedCSS(currentRef);
-
-        const rawDataUrl = await toJpeg(currentRef, {
-          pixelRatio: pixelRatio,
-          quality: 0.96,
-          backgroundColor: pageItem.posterSettings.bgColor || '#ffffff',
-          cacheBust: true,
-          fontEmbedCSS: fontEmbedCSS,
-        });
-
-        const finalUrl = setDpiInJpegDataUrl(rawDataUrl, 300);
-        
         if (onProgress) {
           onProgress(i + 1, pages.length, `Đang lưu trữ trang ${i + 1} lên hệ thống...`);
         }
@@ -1060,7 +1033,8 @@ export default function App() {
 
           if (signRes.ok && signData.success && signData.signature && signData.cloudName) {
             const formData = new FormData();
-            formData.append('file', finalUrl);
+            const jpegBlob = dataUrlToBlob(finalUrl);
+            formData.append('file', jpegBlob, `${fileName}.jpg`);
             formData.append('api_key', signData.apiKey);
             formData.append('timestamp', String(signData.timestamp));
             formData.append('signature', signData.signature);
@@ -1112,6 +1086,9 @@ export default function App() {
         if (uploadedPageUrl) {
           uploadedPages.push({ pageNumber: i + 1, url: uploadedPageUrl });
         }
+
+        // Brief yield so mobile/iOS WebKit can reclaim memory between pages
+        await new Promise((r) => setTimeout(r, 80));
       }
     } catch (err: any) {
       console.error('Error batch exporting and uploading pages for order:', err);

@@ -41,8 +41,17 @@ class ImageOptimizerService {
         if (stored && Array.isArray(stored)) {
           stored.forEach((img) => {
             if (!this.registry.has(img.id)) {
+              const safeThumb = img.thumbnailUrl?.startsWith('blob:') ? '' : img.thumbnailUrl;
+              const safePreview = img.previewUrl?.startsWith('blob:') ? safeThumb : img.previewUrl;
+              const safeOriginal = img.originalUrl?.startsWith('blob:')
+                ? (safePreview || safeThumb)
+                : img.originalUrl;
+              if (!safeOriginal && !safePreview && !safeThumb) return;
               this.registry.set(img.id, {
                 ...img,
+                originalUrl: safeOriginal || safePreview || safeThumb,
+                previewUrl: safePreview || safeOriginal || safeThumb,
+                thumbnailUrl: safeThumb || safePreview || safeOriginal,
                 status: 'ready',
                 progress: 100,
               });

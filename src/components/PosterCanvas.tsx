@@ -429,6 +429,7 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
     return (
       <div
         key={slot.id || index}
+        data-export-slot={index}
         draggable={isFilled}
         onDragStart={(e) => {
           if (!e.shiftKey) {
@@ -454,7 +455,7 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
           if (onSelectSlotRef.current) onSelectSlotRef.current(index);
         }}
         className={`relative group overflow-hidden select-none transition-shadow duration-150 ${
-          activeSlotIndex === index ? 'ring-2 ring-sky-500 ring-offset-2 ring-offset-white shadow-md z-20' : ''
+          !isExporting && activeSlotIndex === index ? 'ring-2 ring-sky-500 ring-offset-2 ring-offset-white shadow-md z-20' : ''
         } ${isPanningThis ? 'cursor-grabbing ring-2 ring-sky-400' : isFilled ? 'cursor-grab' : 'cursor-pointer'} ${className}`}
         style={{
           borderRadius: className.includes('rounded-none') ? 0 : `${posterSettings.cornerRadius}px`,
@@ -472,7 +473,7 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
         />
 
         {/* Selected Slot Indicator Badge */}
-        {activeSlotIndex === index && (
+        {!isExporting && activeSlotIndex === index && (
           <div className="absolute top-1.5 left-1.5 z-30 bg-sky-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded shadow-sm pointer-events-none animate-in fade-in duration-150">
             Khung #{index + 1}
           </div>
@@ -492,11 +493,17 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
 
         {isFilled ? (() => {
           let finalSrc = slot.imageUri!;
+          let fallbackSrc: string | null = null;
           let isMissing = false;
           if (typeof finalSrc === 'string' && finalSrc.startsWith('img_')) {
             const optimized = imageOptimizer.getImage(finalSrc);
             if (optimized) {
-              finalSrc = isExporting ? optimized.originalUrl : optimized.previewUrl;
+              const validOriginal = optimized.originalUrl && !optimized.originalUrl.startsWith('blob:') ? optimized.originalUrl : null;
+              const validPreview = optimized.previewUrl && !optimized.previewUrl.startsWith('blob:') ? optimized.previewUrl : null;
+              finalSrc = isExporting
+                ? (validOriginal || validPreview || optimized.thumbnailUrl)
+                : (validPreview || validOriginal || optimized.thumbnailUrl);
+              fallbackSrc = validPreview || optimized.thumbnailUrl || null;
             } else {
               isMissing = true;
             }
@@ -521,10 +528,21 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
             <img
               src={finalSrc}
               alt={`Frame ${index + 1}`}
+              data-export-slot-img={index}
+              data-slot-id={slot.imageUri || ''}
+              data-pos-x={posX}
+              data-pos-y={posY}
+              data-zoom={Math.max(1, slot.zoom || 1)}
+              data-rotation={slot.rotation || 0}
+              data-filter={filterCss}
               crossOrigin={finalSrc?.startsWith('http') ? "anonymous" : undefined}
               draggable={false}
               onError={(e) => {
-                e.currentTarget.onerror = null;
+                if (fallbackSrc && e.currentTarget.src !== fallbackSrc) {
+                  e.currentTarget.src = fallbackSrc;
+                } else {
+                  e.currentTarget.onerror = null;
+                }
               }}
               className="w-full h-full object-cover transition-transform duration-75 pointer-events-none select-none"
               style={{
@@ -536,6 +554,7 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
             />
 
             {/* Quick Actions (top right) */}
+            {!isExporting && (
             <div className={`absolute top-2 right-2 flex items-center gap-1.5 transition-opacity duration-150 pointer-events-auto ${activeSlotIndex === index ? 'opacity-100' : 'opacity-0 lg:group-hover:opacity-100'}`}>
               <button
                 type="button"
@@ -562,6 +581,7 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
                 <span>Đổi</span>
               </label>
             </div>
+            )}
           </div>
         );
         })() : (
@@ -2111,6 +2131,7 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
               <img 
                 src={posterSettings.customOverlayUri || templateDef?.overlayUri || ''}
                 alt="Overlay"
+                data-export-overlay="true"
                 crossOrigin={(posterSettings.customOverlayUri || templateDef?.overlayUri)?.startsWith('http') ? "anonymous" : undefined}
                 className="absolute inset-0 w-full h-full object-cover z-20 pointer-events-none select-none"
                 onError={(e) => {
