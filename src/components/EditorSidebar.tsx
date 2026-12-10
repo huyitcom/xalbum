@@ -29,6 +29,9 @@ import {
   Plus,
   RotateCcw,
   RotateCw,
+  X,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { imageOptimizer, OptimizedImage } from '../utils/imageOptimizer';
 import { useEffect } from 'react';
@@ -1511,6 +1514,33 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
   const [textAppliedNotice, setTextAppliedNotice] = useState(false);
   const [applyBgColorToAll, setApplyBgColorToAll] = useState(false);
   const [appliedBgAllNotice, setAppliedBgAllNotice] = useState(false);
+  const [previewImageId, setPreviewImageId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!previewImageId) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setPreviewImageId(null);
+      } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        const list = libraryImages.filter((img) => {
+          const isUsed = usedImageIds.includes(img.id);
+          if (imageFilter === 'used') return isUsed;
+          if (imageFilter === 'unused') return !isUsed;
+          return true;
+        });
+        if (list.length <= 1) return;
+        const idx = list.findIndex((i) => i.id === previewImageId);
+        if (idx === -1) return;
+        const nextIdx =
+          e.key === 'ArrowRight'
+            ? (idx + 1) % list.length
+            : (idx - 1 + list.length) % list.length;
+        setPreviewImageId(list[nextIdx].id);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [previewImageId, libraryImages, usedImageIds, imageFilter]);
 
   const handleToggleApplyBgColorToAll = () => {
     const next = !applyBgColorToAll;
@@ -1939,11 +1969,13 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                         <div
                       key={img.id}
                       draggable
+                      onDoubleClick={() => setPreviewImageId(img.id)}
                       onDragStart={(e) => {
                         e.dataTransfer.setData('text/plain', img.id);
                         e.dataTransfer.setData('application/photobook-image-id', img.id);
                         e.dataTransfer.effectAllowed = 'copy';
                       }}
+                      title="Kéo thả vào khung hoặc nhấp đúp (double click) để phóng to xem ảnh"
                       className={`relative w-full mb-2 break-inside-avoid bg-stone-200 rounded-lg overflow-hidden group cursor-grab active:cursor-grabbing border ${isUsed ? 'border-emerald-500 shadow-emerald-500/20' : 'border-stone-200 shadow-sm'} hover:ring-2 hover:ring-sky-500 transition-all inline-block`}
                     >
                       <img src={img.thumbnailUrl} alt="Library item" className={`w-full h-auto block pointer-events-none ${isUsed ? 'opacity-80' : ''}`} />
@@ -2877,6 +2909,94 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
           </div>
         </div>
       )}
+
+      {/* Fullscreen Lightbox Preview on Double Click */}
+      {previewImageId && (() => {
+        const currentImg = libraryImages.find((i) => i.id === previewImageId);
+        if (!currentImg) return null;
+        const filteredList = libraryImages.filter((img) => {
+          const isUsed = usedImageIds.includes(img.id);
+          if (imageFilter === 'used') return isUsed;
+          if (imageFilter === 'unused') return !isUsed;
+          return true;
+        });
+        const currentIndex = filteredList.findIndex((i) => i.id === previewImageId);
+        const isUsed = usedImageIds.includes(currentImg.id);
+
+        return (
+          <div
+            className="fixed inset-0 z-50 bg-black/85 backdrop-blur-xs flex items-center justify-center p-4 sm:p-8 select-none animate-in fade-in duration-150"
+            onClick={() => setPreviewImageId(null)}
+          >
+            {/* Top Bar */}
+            <div
+              className="absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none z-10"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center gap-2 pointer-events-auto bg-black/60 text-white px-3.5 py-1.5 rounded-full text-xs font-medium border border-white/15">
+                <span>
+                  Ảnh {currentIndex >= 0 ? currentIndex + 1 : 1}/{filteredList.length || libraryImages.length}
+                </span>
+                {isUsed && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/90 text-white text-[10px] font-bold">
+                    <Check className="w-3 h-3" />
+                    Đã dùng trong album
+                  </span>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setPreviewImageId(null)}
+                className="pointer-events-auto p-2 rounded-full bg-black/60 hover:bg-black/80 text-white border border-white/15 transition cursor-pointer"
+                title="Đóng (ESC)"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Previous Button */}
+            {filteredList.length > 1 && currentIndex !== -1 && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const prevIdx = (currentIndex - 1 + filteredList.length) % filteredList.length;
+                  setPreviewImageId(filteredList[prevIdx].id);
+                }}
+                className="absolute left-3 sm:left-6 p-2.5 rounded-full bg-black/60 hover:bg-black/80 text-white border border-white/15 transition cursor-pointer z-10"
+                title="Ảnh trước (←)"
+              >
+                <ChevronLeft className="w-6 h-6" />
+              </button>
+            )}
+
+            {/* Main Enlarged Image */}
+            <img
+              src={currentImg.previewUrl || currentImg.originalUrl || currentImg.thumbnailUrl}
+              alt="Xem phóng to"
+              onClick={(e) => e.stopPropagation()}
+              className="max-w-[90vw] max-h-[86vh] object-contain rounded-xl shadow-2xl border border-white/10 animate-in zoom-in-95 duration-150"
+            />
+
+            {/* Next Button */}
+            {filteredList.length > 1 && currentIndex !== -1 && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const nextIdx = (currentIndex + 1) % filteredList.length;
+                  setPreviewImageId(filteredList[nextIdx].id);
+                }}
+                className="absolute right-3 sm:right-6 p-2.5 rounded-full bg-black/60 hover:bg-black/80 text-white border border-white/15 transition cursor-pointer z-10"
+                title="Ảnh tiếp theo (→)"
+              >
+                <ChevronRight className="w-6 h-6" />
+              </button>
+            )}
+          </div>
+        );
+      })()}
     </div>
   );
 };

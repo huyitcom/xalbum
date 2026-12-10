@@ -425,9 +425,30 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
         }}
         onDrop={(e) => handleDropOnSlot(index, e)}
         onPointerDown={(e) => handleSlotPointerDown(index, e)}
+        onWheel={(e) => {
+          if (isExporting || !isFilled || activeSlotIndex !== index || !onUpdateSlotRef.current) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const currentSlot = slotsRef.current[index];
+          if (!currentSlot) return;
+          const delta = e.deltaY < 0 ? 0.1 : -0.1;
+          const nextZoom = Math.round(Math.min(3, Math.max(1, (currentSlot.zoom || 1) + delta)) * 100) / 100;
+          if (nextZoom !== currentSlot.zoom) {
+            onUpdateSlotRef.current({ ...currentSlot, zoom: nextZoom });
+          }
+        }}
         onClick={() => {
           if (onSelectSlotRef.current) onSelectSlotRef.current(index);
         }}
+        onDoubleClick={(e) => {
+          e.stopPropagation();
+          if (isExporting || !isFilled) return;
+          panRef.current = null;
+          setPanningIndex(null);
+          if (onSelectSlotRef.current) onSelectSlotRef.current(index);
+          onOpenCropModal(slot, index);
+        }}
+        title={isFilled ? 'Kéo để chỉnh vị trí ảnh • Nhấp đúp (double click) để mở hộp thoại chỉnh sửa ảnh' : undefined}
         className={`relative group overflow-hidden select-none transition-shadow duration-150 ${
           !isExporting && activeSlotIndex === index ? 'ring-2 ring-sky-500 ring-offset-2 ring-offset-white shadow-md z-20' : ''
         } ${isPanningThis ? 'cursor-grabbing ring-2 ring-sky-400' : isFilled ? 'cursor-grab' : 'cursor-pointer'} ${className}`}
