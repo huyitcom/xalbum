@@ -596,7 +596,7 @@ export default function App() {
     showAlert(`Đã áp dụng trọn bộ "${theme.name}" (10 layout, kích thước 50x20 cm) cho toàn bộ album!`, 'success');
   };
 
-  // Apply Background Color to ALL pages in album
+  // Apply Background Color or Spacing/Style Settings to ALL pages in album
   const handleApplyBgColorToAll = (bgColor: string) => {
     setPages((prevPages) =>
       prevPages.map((page) => ({
@@ -604,6 +604,18 @@ export default function App() {
         posterSettings: {
           ...page.posterSettings,
           bgColor,
+        },
+      }))
+    );
+  };
+
+  const handleApplyStyleSettingsToAll = (partial: Partial<PosterSettings>) => {
+    setPages((prevPages) =>
+      prevPages.map((page) => ({
+        ...page,
+        posterSettings: {
+          ...page.posterSettings,
+          ...partial,
         },
       }))
     );
@@ -1301,9 +1313,9 @@ export default function App() {
                 setActiveSlotIndex(null);
               }
             }}
-            className="flex-1 min-h-0 overflow-y-auto overflow-x-auto flex flex-col items-center justify-start p-2 sm:p-4 2xl:p-6"
+            className="flex-1 min-h-0 overflow-hidden flex flex-col items-center justify-center p-1 sm:p-2 lg:p-3"
           >
-            <div className="w-full max-w-7xl 2xl:max-w-[90%] flex flex-col items-center my-auto">
+            <div className="w-full h-full flex flex-col items-center justify-center min-h-0">
               {/* Missing Images Auto-Relink Banner */}
               {missingImagesCount > 0 && !isRelinkDismissed && (
                 <div className="w-full max-w-4xl mb-4 p-3.5 bg-amber-50 border border-amber-300 rounded-2xl shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-amber-950 animate-in fade-in">
@@ -1416,6 +1428,7 @@ export default function App() {
               posterSettings={currentPage.posterSettings}
               onChangePosterSettings={handlePosterSettingsChange}
               onApplyBgColorToAll={handleApplyBgColorToAll}
+              onApplyStyleSettingsToAll={handleApplyStyleSettingsToAll}
               activeSlotIndex={activeSlotIndex}
               onSelectSlot={(index) => setActiveSlotIndex(index)}
               onSlotImageChange={handleSlotImageChange}
@@ -1460,6 +1473,7 @@ export default function App() {
             posterSettings={currentPage.posterSettings}
             onChangePosterSettings={handlePosterSettingsChange}
             onApplyBgColorToAll={handleApplyBgColorToAll}
+            onApplyStyleSettingsToAll={handleApplyStyleSettingsToAll}
             onAutoFill={handleApplyBatchPhotos}
             totalEmptySlotsCount={pages.reduce(
               (acc, page) =>

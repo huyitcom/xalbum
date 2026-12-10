@@ -49,6 +49,7 @@ interface EditorSidebarProps {
   posterSettings: PosterSettings;
   onChangePosterSettings: (updated: PosterSettings) => void;
   onApplyBgColorToAll?: (bgColor: string) => void;
+  onApplyStyleSettingsToAll?: (partial: Partial<PosterSettings>) => void;
   onAutoFill?: (imageIds: string[]) => void;
   totalEmptySlotsCount?: number;
   usedImageIds?: string[];
@@ -1484,6 +1485,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
   posterSettings,
   onChangePosterSettings,
   onApplyBgColorToAll,
+  onApplyStyleSettingsToAll,
   onAutoFill,
   totalEmptySlotsCount = 0,
   usedImageIds = [],
@@ -1513,8 +1515,17 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
   const handleToggleApplyBgColorToAll = () => {
     const next = !applyBgColorToAll;
     setApplyBgColorToAll(next);
-    if (next && posterSettings.bgColor && onApplyBgColorToAll) {
-      onApplyBgColorToAll(posterSettings.bgColor);
+    if (next) {
+      if (onApplyStyleSettingsToAll) {
+        onApplyStyleSettingsToAll({
+          bgColor: posterSettings.bgColor,
+          gap: posterSettings.gap,
+          outerMargin: posterSettings.outerMargin,
+          cornerRadius: posterSettings.cornerRadius,
+        });
+      } else if (posterSettings.bgColor && onApplyBgColorToAll) {
+        onApplyBgColorToAll(posterSettings.bgColor);
+      }
       setAppliedBgAllNotice(true);
       setTimeout(() => setAppliedBgAllNotice(false), 2000);
     }
@@ -1583,8 +1594,15 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
 
   const updateSettings = (key: keyof PosterSettings, value: any) => {
     onChangePosterSettings({ ...posterSettings, [key]: value });
-    if (key === 'bgColor' && applyBgColorToAll && onApplyBgColorToAll) {
-      onApplyBgColorToAll(value);
+    if (
+      applyBgColorToAll &&
+      (key === 'bgColor' || key === 'gap' || key === 'outerMargin' || key === 'cornerRadius')
+    ) {
+      if (onApplyStyleSettingsToAll) {
+        onApplyStyleSettingsToAll({ [key]: value });
+      } else if (key === 'bgColor' && onApplyBgColorToAll) {
+        onApplyBgColorToAll(value);
+      }
       setAppliedBgAllNotice(true);
       setTimeout(() => setAppliedBgAllNotice(false), 2000);
     }
@@ -2651,37 +2669,6 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                   </button>
                 ))}
               </div>
-
-              {/* Radio button Áp dụng cho tất cả trang */}
-              <div className="pt-2.5 border-t border-stone-200/80 mt-2 flex items-center justify-between">
-                <label
-                  onClick={(e) => {
-                    e.preventDefault();
-                    handleToggleApplyBgColorToAll();
-                  }}
-                  className="flex items-center gap-2 cursor-pointer select-none group py-0.5"
-                >
-                  <input
-                    type="radio"
-                    name="apply_bg_to_all_pages_desktop"
-                    checked={applyBgColorToAll}
-                    readOnly
-                    className="w-4 h-4 text-sky-600 border-stone-300 focus:ring-sky-500 accent-sky-600 cursor-pointer"
-                  />
-                  <span className="text-xs text-stone-700 font-medium group-hover:text-stone-900 transition">
-                    Áp dụng cho tất cả trang
-                  </span>
-                </label>
-                {appliedBgAllNotice ? (
-                  <span className="text-[10px] text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 animate-in fade-in duration-150">
-                    ✓ Đã áp dụng
-                  </span>
-                ) : applyBgColorToAll ? (
-                  <span className="text-[10px] text-sky-600 font-semibold bg-sky-50 px-2 py-0.5 rounded-full border border-sky-200 animate-in fade-in duration-150">
-                    Đã bật
-                  </span>
-                ) : null}
-              </div>
             </div>
 
             {/* Gap Spacing Slider */}
@@ -2731,11 +2718,11 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                 </div>
                 <input
                   type="range"
-                  min="12"
+                  min="0"
                   max="60"
                   value={posterSettings.outerMargin}
                   onChange={(e) => updateSettings('outerMargin', parseInt(e.target.value))}
-                  className="w-full accent-sky-600"
+                  className="w-full accent-sky-600 cursor-pointer"
                 />
               </div>
 
@@ -2753,6 +2740,41 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                   className="w-full accent-sky-600"
                 />
               </div>
+            </div>
+
+            {/* Shared toggle outside: Áp dụng cho tất cả trang (Màu nền & Khoảng cách) */}
+            <div
+              onClick={handleToggleApplyBgColorToAll}
+              className={`p-3 rounded-2xl border flex items-center justify-between cursor-pointer select-none transition ${
+                applyBgColorToAll
+                  ? 'bg-sky-50/70 border-sky-300 shadow-2xs'
+                  : 'bg-stone-50 border-stone-200/80 hover:bg-stone-100/80'
+              }`}
+            >
+              <label
+                onClick={(e) => e.preventDefault()}
+                className="flex items-center gap-2.5 cursor-pointer select-none"
+              >
+                <input
+                  type="radio"
+                  name="apply_bg_to_all_pages_desktop"
+                  checked={applyBgColorToAll}
+                  readOnly
+                  className="w-4 h-4 text-sky-600 border-stone-300 focus:ring-sky-500 accent-sky-600 cursor-pointer"
+                />
+                <span className="text-xs text-stone-800 font-semibold">
+                  Áp dụng cho tất cả trang
+                </span>
+              </label>
+              {appliedBgAllNotice ? (
+                <span className="text-[10px] text-emerald-600 font-bold bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 animate-in fade-in duration-150">
+                  ✓ Đã áp dụng
+                </span>
+              ) : applyBgColorToAll ? (
+                <span className="text-[10px] text-sky-600 font-semibold bg-white px-2.5 py-0.5 rounded-full border border-sky-200 animate-in fade-in duration-150">
+                  Đã bật
+                </span>
+              ) : null}
             </div>
 
 

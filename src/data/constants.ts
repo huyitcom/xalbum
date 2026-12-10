@@ -778,7 +778,7 @@ export const DEFAULT_POSTER_SETTINGS: PosterSettings = {
   bgColor: '#ffffff',
   bgPattern: 'solid',
   gap: 6,
-  outerMargin: 16,
+  outerMargin: 0,
   cornerRadius: 0,
   borderStyle: 'none',
   borderColor: '#d6d3d1',

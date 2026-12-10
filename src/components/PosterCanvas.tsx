@@ -48,7 +48,7 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
   onOpenCropModal,
   posterRef,
   isExporting = false,
-  onUpdatePosterSettings,
+  onUpdatePosterSettings: _onUpdatePosterSettings,
   pageNumber,
 }) => {
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
@@ -57,35 +57,6 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
   const [tempEditText, setTempEditText] = useState<string>('');
   const [editingConfigKey, setEditingConfigKey] = useState<keyof TextConfig | 'cover4CoupleNames' | null>(null);
   const [tempConfigValue, setTempConfigValue] = useState<string>('');
-
-  const handleToggleZone = (zone: 'cut' | 'safe' | 'guides') => {
-    if (!onUpdatePosterSettings) return;
-    if (zone === 'cut') {
-      const next = !posterSettings.showCutZone;
-      onUpdatePosterSettings({
-        ...posterSettings,
-        showCutZone: next,
-        showSafeZone: false,
-        showGuides: false,
-      });
-    } else if (zone === 'safe') {
-      const next = !posterSettings.showSafeZone;
-      onUpdatePosterSettings({
-        ...posterSettings,
-        showSafeZone: next,
-        showCutZone: false,
-        showGuides: false,
-      });
-    } else if (zone === 'guides') {
-      const next = !posterSettings.showGuides;
-      onUpdatePosterSettings({
-        ...posterSettings,
-        showGuides: next,
-        showCutZone: false,
-        showSafeZone: false,
-      });
-    }
-  };
 
   const textDragRef = useRef<{
     textId: string;
@@ -139,8 +110,8 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
   const isExtremeLandscape = wRatio / hRatio >= 2;
   const baseWidth = isExtremeLandscape ? 960 : isLandscape ? 820 : 560;
   const baseHeight = (baseWidth * hRatio) / wRatio;
-  // Constant chrome height for top label & guides toolbar (38px)
-  const CHROME_HEIGHT = 38;
+  // Constant chrome height for top page label (26px)
+  const CHROME_HEIGHT = 26;
   const totalCanvasHeight = baseHeight + CHROME_HEIGHT;
 
   useEffect(() => {
@@ -153,24 +124,26 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
       rafId = requestAnimationFrame(() => {
         if (!wrapperRef.current) return;
         const wrapper = wrapperRef.current;
-        // Available width inside the wrapper
-        const availableWidth = Math.max(280, Math.floor(wrapper.clientWidth) - 16);
-        
-        // Calculate available height from the scrollable viewport (main)
         const parentMain = wrapper.closest('main') || wrapper.parentElement;
-        const parentHeight = parentMain ? parentMain.clientHeight : (window.innerHeight - 200);
-        // Account for viewport padding (roughly 20px)
-        const availableHeight = Math.max(220, parentHeight - 20);
+        const containerWidth = parentMain ? parentMain.clientWidth : wrapper.clientWidth;
+        const containerHeight = parentMain ? parentMain.clientHeight : (window.innerHeight - 180);
+
+        // Leave minimal breathing room around the canvas (including space for the floating left Layout button on PC)
+        const horizontalPadding = window.innerWidth >= 1024 ? 72 : 12;
+        const verticalPadding = window.innerWidth >= 1024 ? 20 : 12;
+
+        const availableWidth = Math.max(260, Math.floor(containerWidth) - horizontalPadding);
+        const availableHeight = Math.max(200, Math.floor(containerHeight) - verticalPadding);
 
         const scaleX = availableWidth / baseWidth;
         const scaleY = availableHeight / totalCanvasHeight;
 
-        // Smart fit: fit both width and height, capped at 1.25 so it never becomes unnaturally oversized
-        const newScale = Math.max(0.25, Math.min(scaleX, scaleY, 1.25));
+        // Dynamically fit both width and height to maximize design area on any monitor
+        const newScale = Math.max(0.25, Math.min(scaleX, scaleY, 3.0));
         
         setScale((prev) => {
           // Only update if difference is meaningful to prevent ResizeObserver layout loops
-          if (Math.abs(prev - newScale) < 0.005) return prev;
+          if (Math.abs(prev - newScale) < 0.003) return prev;
           return newScale;
         });
       });
@@ -181,6 +154,7 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
     if (parentMain) {
       observer.observe(parentMain);
     }
+    observer.observe(wrapperRef.current);
     window.addEventListener('resize', updateScale);
     updateScale();
 
@@ -750,102 +724,27 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
           setEditingTextId(null);
         }
       }}
-      className="w-full flex justify-center items-start py-1 sm:py-2 px-2 overflow-hidden" 
-      style={{ height: totalCanvasHeight * scale + 16 }}
+      className="w-full flex justify-center items-center overflow-hidden" 
+      style={{ height: Math.ceil(totalCanvasHeight * scale) }}
     >
       <div 
         style={{ 
           width: baseWidth, 
           height: totalCanvasHeight,
           transform: `scale(${scale})`, 
-          transformOrigin: 'top center',
-          transition: 'transform 0.1s ease-out'
+          transformOrigin: 'center center',
+          transition: 'transform 0.08s ease-out'
         }}
         className="flex shrink-0 justify-start flex-col items-center"
       >
-        {/* Top Header Bar: hiển thị số trang (Trang 1-2) cùng thanh công cụ Cut Zone, Safe Zone, Guides */}
+        {/* Top Header Bar: hiển thị số trang (Trang 1-2) */}
         {!isExporting && (
-          <div className="w-full h-8 flex items-center justify-between text-xs text-stone-600 font-medium px-1 mb-1 select-none shrink-0">
+          <div className="w-full h-6 flex items-center justify-between text-xs text-stone-600 font-medium px-1 mb-0.5 select-none shrink-0">
             <span className="font-semibold text-stone-700 tracking-tight text-xs">
               {templateId?.startsWith('cover-')
                 ? 'Bìa Album'
                 : `Trang ${pageNumber ? `${(pageNumber - 1) * 2 + 1}-${pageNumber * 2}` : '1-2'}`}
             </span>
-
-            {/* Guides / Safety Toolbar */}
-            <div className="flex items-center gap-1 sm:gap-1.5 bg-white/95 backdrop-blur-xs px-2 py-0.5 rounded-xl border border-stone-200/80 shadow-2xs">
-              {/* 1. Cut Zone Button */}
-              <button
-                type="button"
-                onClick={() => handleToggleZone('cut')}
-                className={`px-2 py-0.5 text-xs rounded-lg border flex items-center gap-1.5 transition cursor-pointer ${
-                  posterSettings.showCutZone
-                    ? 'border-rose-500 bg-rose-50 text-rose-700 font-bold shadow-2xs ring-1 ring-rose-400/40'
-                    : 'border-transparent text-stone-600 hover:text-stone-900 hover:bg-stone-100'
-                }`}
-                title="Bật/tắt Vùng cắt xén (Cut Zone: chỉ hiển thị viền đỏ mép ngoài)"
-              >
-                <span className="w-3 h-3 rounded-[2px] border-2 border-rose-500 bg-rose-100/60 shrink-0" />
-                <span>Cut Zone</span>
-              </button>
-
-              {/* 2. Safe Zone Button */}
-              <button
-                type="button"
-                onClick={() => handleToggleZone('safe')}
-                className={`px-2 py-0.5 text-xs rounded-lg border flex items-center gap-1.5 transition cursor-pointer ${
-                  posterSettings.showSafeZone
-                    ? 'border-cyan-500 bg-cyan-50 text-cyan-700 font-bold shadow-2xs ring-1 ring-cyan-400/40'
-                    : 'border-transparent text-stone-600 hover:text-stone-900 hover:bg-stone-100'
-                }`}
-                title="Bật/tắt Khung an toàn (Safe Zone: chỉ hiển thị 2 khung Cyan)"
-              >
-                <span className="w-3 h-3 rounded-[2px] border-2 border-cyan-500 bg-cyan-100/60 shrink-0" />
-                <span>Safe Zone</span>
-              </button>
-
-              {/* 3. Guides Button */}
-              <button
-                type="button"
-                onClick={() => handleToggleZone('guides')}
-                className={`px-2 py-0.5 text-xs rounded-lg border flex items-center gap-1.5 transition cursor-pointer ${
-                  posterSettings.showGuides
-                    ? 'border-sky-500 bg-sky-50 text-sky-700 font-bold shadow-2xs ring-1 ring-sky-400/40'
-                    : 'border-transparent text-stone-600 hover:text-stone-900 hover:bg-stone-100'
-                }`}
-                title="Bật/tắt Đường gióng & Gáy (Guides: chỉ hiển thị đường gióng tâm & rãnh gáy)"
-              >
-                <span className="w-3 h-3 flex items-center justify-center font-bold text-sky-600 text-sm leading-none shrink-0">—</span>
-                <span>Guides</span>
-              </button>
-
-              <div className="w-[1px] h-3.5 bg-stone-200 mx-0.5" />
-
-              {/* Help / Info Button with Tooltip */}
-              <div className="relative group">
-                <button
-                  type="button"
-                  className="w-4.5 h-4.5 rounded-full border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-500 hover:text-stone-800 text-[10px] font-bold flex items-center justify-center transition cursor-help"
-                  title="Hướng dẫn vùng in & đường gióng"
-                >
-                  ?
-                </button>
-                <div className="absolute right-0 top-full mt-2 hidden group-hover:block w-64 p-2.5 bg-stone-900 text-white text-[11px] rounded-xl shadow-xl z-50 pointer-events-none space-y-1.5 leading-relaxed">
-                  <div className="flex items-start gap-1.5">
-                    <span className="text-rose-400 font-bold shrink-0">Cut Zone:</span>
-                    <span>Mép xén thành phẩm (xén 2-3mm viền ngoài khi in ấn).</span>
-                  </div>
-                  <div className="flex items-start gap-1.5">
-                    <span className="text-cyan-400 font-bold shrink-0">Safe Zone:</span>
-                    <span>Khung an toàn Cyan (giữ mặt & chữ trong khung để không bị lẹm).</span>
-                  </div>
-                  <div className="flex items-start gap-1.5">
-                    <span className="text-sky-300 font-bold shrink-0">Guides:</span>
-                    <span>Đường gióng tâm 50% & rãnh gấp gáy album.</span>
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
         )}
 
@@ -878,7 +777,7 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
         {!isVipOverlay && posterSettings.borderStyle === 'double-frame' && (
           <div
             className="absolute inset-3 border border-amber-500/40 pointer-events-none rounded-xs"
-            style={{ margin: `${posterSettings.outerMargin - 8}px` }}
+            style={{ margin: `${Math.max(0, posterSettings.outerMargin - 8)}px` }}
           />
         )}
 

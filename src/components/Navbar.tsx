@@ -135,8 +135,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="hidden sm:block relative" ref={userMenuRef}>
             <button
               onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-              className="flex items-center gap-1.5 p-1 sm:px-2.5 sm:py-1.5 bg-stone-100 hover:bg-stone-200/80 border border-stone-200 rounded-xl text-xs font-medium text-stone-800 transition cursor-pointer"
-              title={userProfile?.displayName || user.email || 'Tài khoản'}
+              className="relative flex items-center justify-center p-1.5 bg-stone-100 hover:bg-stone-200/80 border border-stone-200 rounded-xl text-xs font-medium text-stone-800 transition cursor-pointer shadow-2xs"
+              title={`${userProfile?.displayName || user.email || 'Tài khoản'}${isVip ? ' (VIP)' : ''}`}
             >
               {userProfile?.photoURL ? (
                 <img
@@ -149,17 +149,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {(userProfile?.displayName || user.email || 'U')[0].toUpperCase()}
                 </div>
               )}
-              <span className="hidden md:inline max-w-[90px] truncate font-semibold">
-                {userProfile?.displayName || user.email?.split('@')[0]}
-              </span>
-              {isVip ? (
-                <span className="hidden sm:flex px-1.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 text-stone-900 text-[10px] font-black shadow-2xs items-center gap-0.5">
-                  <Sparkles className="w-2.5 h-2.5" />
-                  VIP
-                </span>
-              ) : (
-                <span className="hidden sm:inline-block text-[10px] text-stone-500 bg-stone-200 px-1.5 py-0.5 rounded-md">
-                  Thường
+              {isVip && (
+                <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 text-stone-900 flex items-center justify-center shadow-2xs border border-white">
+                  <Sparkles className="w-2 h-2" />
                 </span>
               )}
             </button>
