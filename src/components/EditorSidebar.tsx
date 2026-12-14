@@ -270,6 +270,25 @@ export const TemplateThumbnail: React.FC<{ id?: string; slots?: import('../types
     );
   }
 
+  if (id === 'cover-simple-duo') {
+    return (
+      <div className={`w-full h-full bg-white p-0.5 flex select-none overflow-hidden border border-stone-200 ${className}`}>
+        {/* Back Cover (Left - 47%) */}
+        <div className="w-[47%] h-full bg-stone-300 relative overflow-hidden rounded-[1px]">
+          <ThumbnailSlot slot={slots?.[1]} />
+        </div>
+
+        {/* Spine (Center - 6%) */}
+        <div className="w-[6%] h-full bg-stone-100 border-x border-stone-200/90 shrink-0" />
+
+        {/* Front Cover (Right - 47%) */}
+        <div className="w-[47%] h-full bg-stone-300 relative overflow-hidden rounded-[1px]">
+          <ThumbnailSlot slot={slots?.[0]} />
+        </div>
+      </div>
+    );
+  }
+
   // --- BASIC TEMPLATES (23 Clean Photo Layouts matching album design standard) ---
   if (id === 'basic-full-bleed') {
     return (

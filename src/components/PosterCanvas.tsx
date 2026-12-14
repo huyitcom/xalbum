@@ -5,6 +5,24 @@ import { PHOTO_FILTERS, TEMPLATES, OVERLAY_SVG } from '../data/constants';
 import { TEXT_STYLE_PRESETS } from '../data/textStyles';
 import { Upload, Sliders, Plus, Trash2, RotateCw, RotateCcw, Type, Check, ImageOff } from 'lucide-react';
 
+export function getPosterBaseDimensions(templateId: TemplateId, posterSettings: PosterSettings) {
+  const templateDef = TEMPLATES.find((t) => t.id === templateId);
+  const isVipOverlay = Boolean(
+    templateDef?.isOverlay ||
+      templateDef?.category === 'vip' ||
+      (typeof templateId === 'string' && templateId.startsWith('overlay-'))
+  );
+  const effectiveAspectRatio = isVipOverlay ? '50:20' : posterSettings.aspectRatio || '50:20';
+  const ratioParts = effectiveAspectRatio.split(':').map(Number);
+  const wRatio = ratioParts[0] || 50;
+  const hRatio = ratioParts[1] || 20;
+  const isLandscape = wRatio > hRatio;
+  const isExtremeLandscape = wRatio / hRatio >= 2;
+  const baseWidth = isExtremeLandscape ? 960 : isLandscape ? 820 : 560;
+  const baseHeight = (baseWidth * hRatio) / wRatio;
+  return { baseWidth, baseHeight, wRatio, hRatio, effectiveAspectRatio, isVipOverlay, templateDef };
+}
+
 interface PosterCanvasProps {
   templateId: TemplateId;
   slots: FrameSlot[];
@@ -12,22 +30,26 @@ interface PosterCanvasProps {
   onChangeTextConfig?: (updated: TextConfig) => void;
   customTexts?: CustomTextElement[];
   posterSettings: PosterSettings;
-  activeSlotIndex: number | null;
+  activeSlotIndex?: number | null;
   selectedTextId?: string | null;
-  onSelectSlot: (index: number) => void;
+  onSelectSlot?: (index: number) => void;
   onSelectText?: (id: string | null) => void;
-  onSlotImageChange: (index: number, imageUri: string) => void;
+  onSlotImageChange?: (index: number, imageUri: string) => void;
   onSwapSlots?: (indexA: number, indexB: number) => void;
   onUpdateSlot?: (updated: FrameSlot) => void;
+  onRemoveSlotPhoto?: (slotId: string) => void;
   onUpdateCustomText?: (updated: CustomTextElement) => void;
   onDeleteCustomText?: (id: string) => void;
   onDuplicateCustomText?: (id: string) => void;
-  onOpenCropModal: (slot: FrameSlot, index: number) => void;
-  posterRef: React.RefObject<HTMLDivElement | null>;
+  onOpenCropModal?: (slot: FrameSlot, index: number) => void;
+  posterRef?: React.RefObject<HTMLDivElement | null>;
   isExporting?: boolean;
+  previewMode?: boolean;
   onUpdatePosterSettings?: (settings: PosterSettings) => void;
   pageNumber?: number;
 }
+
+const NOOP = () => {};
 
 export const PosterCanvas: React.FC<PosterCanvasProps> = ({
   templateId,
@@ -36,21 +58,24 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
   onChangeTextConfig,
   customTexts = [],
   posterSettings,
-  activeSlotIndex,
+  activeSlotIndex = null,
   selectedTextId,
-  onSelectSlot,
+  onSelectSlot = NOOP,
   onSelectText,
-  onSlotImageChange,
+  onSlotImageChange = NOOP,
   onSwapSlots,
   onUpdateSlot,
+  onRemoveSlotPhoto,
   onUpdateCustomText,
   onDeleteCustomText,
-  onOpenCropModal,
+  onOpenCropModal = NOOP,
   posterRef,
-  isExporting = false,
+  isExporting: isExportingProp = false,
+  previewMode = false,
   onUpdatePosterSettings: _onUpdatePosterSettings,
   pageNumber,
 }) => {
+  const isExporting = isExportingProp || previewMode;
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [panningIndex, setPanningIndex] = useState<number | null>(null);
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
@@ -98,24 +123,16 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
   // --- Responsive Scaling Logic ---
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
-  const templateDef = TEMPLATES.find((t) => t.id === templateId);
-  const isVipOverlay = Boolean(templateDef?.isOverlay || templateDef?.category === 'vip' || (typeof templateId === 'string' && templateId.startsWith('overlay-')));
-  
-  // VIP templates strictly require 50x20cm (single page 25x20cm)
-  const effectiveAspectRatio = isVipOverlay ? '50:20' : (posterSettings.aspectRatio || '50:20');
-  const ratioParts = effectiveAspectRatio.split(':').map(Number);
-  const wRatio = ratioParts[0] || 50;
-  const hRatio = ratioParts[1] || 20;
-  const isLandscape = wRatio > hRatio;
-  const isExtremeLandscape = wRatio / hRatio >= 2;
-  const baseWidth = isExtremeLandscape ? 960 : isLandscape ? 820 : 560;
-  const baseHeight = (baseWidth * hRatio) / wRatio;
+  const { baseWidth, baseHeight, isVipOverlay, templateDef } = getPosterBaseDimensions(
+    templateId,
+    posterSettings
+  );
   // Constant chrome height for top page label (26px)
   const CHROME_HEIGHT = 26;
   const totalCanvasHeight = baseHeight + CHROME_HEIGHT;
 
   useEffect(() => {
-    if (!wrapperRef.current) return;
+    if (previewMode || !wrapperRef.current) return;
 
     let rafId: number | null = null;
     
@@ -179,6 +196,7 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
 
   // Global listener for smooth real-time drag/pan across canvas
   useEffect(() => {
+    if (previewMode) return;
     const handleGlobalPointerMove = (e: PointerEvent) => {
       if (!panRef.current && !textDragRef.current) return;
       
@@ -495,7 +513,7 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
             if (optimized) {
               const validOriginal = optimized.originalUrl && !optimized.originalUrl.startsWith('blob:') ? optimized.originalUrl : null;
               const validPreview = optimized.previewUrl && !optimized.previewUrl.startsWith('blob:') ? optimized.previewUrl : null;
-              finalSrc = isExporting
+              finalSrc = isExportingProp
                 ? (validOriginal || validPreview || optimized.thumbnailUrl)
                 : (validPreview || validOriginal || optimized.thumbnailUrl);
               fallbackSrc = validPreview || optimized.thumbnailUrl || null;
@@ -554,6 +572,7 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
               <button
                 type="button"
                 onPointerDown={(e) => e.stopPropagation()}
+                onDoubleClick={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
                   onOpenCropModal(slot, index);
@@ -565,21 +584,39 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
                 <span>Sửa</span>
               </button>
 
-              <label
-                htmlFor={`file-input-${index}`}
+              <button
+                type="button"
                 onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => e.stopPropagation()}
-                className="flex items-center gap-1 bg-stone-900/90 hover:bg-black text-white text-[11px] font-semibold px-2 py-1.5 rounded-lg shadow-md transition cursor-pointer scale-95 hover:scale-100 backdrop-blur-xs"
-                title="Tải ảnh mới từ thiết bị"
+                onDoubleClick={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (onRemoveSlotPhoto) {
+                    onRemoveSlotPhoto(slot.id);
+                  } else if (onUpdateSlot) {
+                    onUpdateSlot({
+                      ...slot,
+                      imageUri: null,
+                      zoom: 1,
+                      offsetX: 0,
+                      offsetY: 0,
+                      filter: 'none',
+                      rotation: 0,
+                    });
+                  }
+                }}
+                className="flex items-center gap-1 bg-rose-600/95 hover:bg-rose-700 text-white text-[11px] font-semibold px-2 py-1.5 rounded-lg shadow-md transition cursor-pointer scale-95 hover:scale-100 backdrop-blur-xs"
+                title="Gỡ ảnh khỏi khung này"
               >
-                <Upload className="w-3.5 h-3.5" />
-                <span>Đổi</span>
-              </label>
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Gỡ</span>
+              </button>
             </div>
             )}
           </div>
         );
-        })() : (
+        })() : previewMode ? (
+          <div className="w-full h-full bg-stone-100/80" />
+        ) : (
           <div
             onClick={(e) => {
               e.stopPropagation();
@@ -738,25 +775,41 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
   return (
     <div 
       ref={wrapperRef}
-      onPointerDown={(e) => {
-        const target = e.target as HTMLElement;
-        if (!target.closest('[id^="custom-text-"]') && !target.closest('button') && !target.closest('input') && !target.closest('label')) {
-          if (onSelectTextRef.current) onSelectTextRef.current(null);
-          setEditingTextId(null);
-        }
-      }}
-      className="w-full flex justify-center items-center overflow-hidden" 
-      style={{ height: Math.ceil(totalCanvasHeight * scale) }}
+      onPointerDown={
+        previewMode
+          ? undefined
+          : (e) => {
+              const target = e.target as HTMLElement;
+              if (!target.closest('[id^="custom-text-"]') && !target.closest('button') && !target.closest('input') && !target.closest('label')) {
+                if (onSelectTextRef.current) onSelectTextRef.current(null);
+                setEditingTextId(null);
+              }
+            }
+      }
+      className={
+        previewMode
+          ? 'overflow-hidden pointer-events-none select-none'
+          : 'w-full flex justify-center items-center overflow-hidden'
+      }
+      style={
+        previewMode
+          ? { width: baseWidth, height: baseHeight }
+          : { height: Math.ceil(totalCanvasHeight * scale) }
+      }
     >
       <div 
-        style={{ 
-          width: baseWidth, 
-          height: totalCanvasHeight,
-          transform: `scale(${scale})`, 
-          transformOrigin: 'center center',
-          transition: 'transform 0.08s ease-out'
-        }}
-        className="flex shrink-0 justify-start flex-col items-center"
+        style={
+          previewMode
+            ? { width: baseWidth, height: baseHeight }
+            : { 
+                width: baseWidth, 
+                height: totalCanvasHeight,
+                transform: `scale(${scale})`, 
+                transformOrigin: 'center center',
+                transition: 'transform 0.08s ease-out'
+              }
+        }
+        className={previewMode ? 'w-full h-full' : 'flex shrink-0 justify-start flex-col items-center'}
       >
         {/* Top Header Bar: hiển thị số trang (Trang 1-2) */}
         {!isExporting && (
@@ -770,16 +823,23 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
         )}
 
         <div
-          id="poster-root"
-          ref={posterRef}
-          onPointerDown={(e) => {
-            const target = e.target as HTMLElement;
-            if (!target.closest('[id^="custom-text-"]') && !target.closest('button') && !target.closest('input') && !target.closest('label')) {
-              if (onSelectTextRef.current) onSelectTextRef.current(null);
-              setEditingTextId(null);
-            }
-          }}
-          className="relative bg-white shadow-2xl transition-all duration-300 overflow-hidden flex flex-col shrink-0"
+          id={previewMode ? undefined : 'poster-root'}
+          data-poster-surface="true"
+          ref={previewMode ? undefined : posterRef}
+          onPointerDown={
+            previewMode
+              ? undefined
+              : (e) => {
+                  const target = e.target as HTMLElement;
+                  if (!target.closest('[id^="custom-text-"]') && !target.closest('button') && !target.closest('input') && !target.closest('label')) {
+                    if (onSelectTextRef.current) onSelectTextRef.current(null);
+                    setEditingTextId(null);
+                  }
+                }
+          }
+          className={`relative bg-white overflow-hidden flex flex-col shrink-0 ${
+            previewMode ? '' : 'shadow-2xl transition-all duration-300'
+          }`}
           style={{
             width: baseWidth,
             height: baseHeight,
@@ -1699,6 +1759,51 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
                 </div>
 
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* COVER 6: Bìa Tối Giản 2 Ảnh (1 ảnh mặt trước & 1 ảnh mặt sau, không chữ) */}
+        {templateId === 'cover-simple-duo' && (
+          <div
+            className="w-full h-full flex overflow-hidden relative select-none"
+            style={{ backgroundColor: posterSettings.bgColor || '#ffffff' }}
+          >
+            {/* TRANG TRÁI: BÌA SAU (BACK COVER - 47%) */}
+            <div className="w-[47%] h-full relative overflow-hidden">
+              {renderSlot(1, 'w-full h-full')}
+              {!isExporting && (
+                <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-stone-900/60 text-white text-[10px] font-medium tracking-wide pointer-events-none z-20">
+                  Mặt sau
+                </div>
+              )}
+            </div>
+
+            {/* CHÍNH GIỮA: GÁY ALBUM (SPINE - 6%, trơn không chữ) */}
+            <div
+              className={`w-[6%] h-full shrink-0 relative flex items-center justify-center ${
+                !isExporting ? 'border-x border-dashed border-stone-400/50' : ''
+              }`}
+              style={{ backgroundColor: posterSettings.bgColor || '#ffffff' }}
+            >
+              {!isExporting && (
+                <span
+                  style={{ writingMode: 'vertical-rl' }}
+                  className="text-[9px] font-medium uppercase tracking-[0.2em] text-stone-400/80 pointer-events-none select-none"
+                >
+                  Gáy bìa
+                </span>
+              )}
+            </div>
+
+            {/* TRANG PHẢI: BÌA TRƯỚC (FRONT COVER - 47%) */}
+            <div className="w-[47%] h-full relative overflow-hidden">
+              {renderSlot(0, 'w-full h-full')}
+              {!isExporting && (
+                <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded bg-stone-900/60 text-white text-[10px] font-medium tracking-wide pointer-events-none z-20">
+                  Mặt trước
+                </div>
+              )}
             </div>
           </div>
         )}

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { RotateCcw, ShoppingBag, Save, FolderOpen, Download, Sparkles, LogOut, User } from 'lucide-react';
+import { RotateCcw, ShoppingBag, Save, FolderOpen, Download, Sparkles, LogOut, User, BookOpen } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 interface NavbarProps {
@@ -10,6 +10,7 @@ interface NavbarProps {
   lastSavedTime?: number | null;
   onOpenOrderModal: () => void;
   onOpenExportModal?: () => void;
+  onOpenFlipbook?: () => void;
   onResetAll: () => void;
   onOpenSaveProject: () => void;
   onOpenProjectManager: () => void;
@@ -23,6 +24,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   lastSavedTime: _lastSavedTime,
   onOpenOrderModal,
   onOpenExportModal,
+  onOpenFlipbook,
   onResetAll,
   onOpenSaveProject,
   onOpenProjectManager,
@@ -89,12 +91,25 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* Right: Action Buttons */}
-      <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+      <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+
+        {/* Xem lật trang (Flipbook Preview) */}
+        {onOpenFlipbook && (
+          <button
+            type="button"
+            onClick={onOpenFlipbook}
+            className="flex items-center justify-center gap-1.5 px-2 sm:px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs sm:text-sm font-semibold rounded-xl border border-amber-200/90 transition cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
+            title="Xem trước album ở chế độ lật trang 3D"
+          >
+            <BookOpen className="w-4 h-4 text-amber-600 shrink-0" />
+            <span className="hidden sm:inline">Lật trang</span>
+          </button>
+        )}
 
         {/* Nút Dự án: Mobile displays text only without icon */}
         <button
           onClick={onOpenProjectManager}
-          className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs sm:text-sm font-semibold rounded-xl border border-stone-200 transition cursor-pointer shadow-2xs"
+          className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs sm:text-sm font-semibold rounded-xl border border-stone-200 transition cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
           title="Quản lý dự án"
         >
           <FolderOpen className="hidden sm:inline-block w-4 h-4 text-stone-700" />

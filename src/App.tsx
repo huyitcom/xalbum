@@ -11,7 +11,6 @@ import {
 import {
   SAMPLE_WEDDING_PHOTOS,
   TEMPLATES,
-  WITH_TEXT_TEMPLATES,
   VIP_THEME_SETS,
   createDefaultPage,
   generateAlbumPages,
@@ -27,6 +26,10 @@ import { PageFilmstrip } from './components/PageFilmstrip';
 import { PhotoCropModal } from './components/PhotoCropModal';
 import { OrderPrintModal } from './components/OrderPrintModal';
 import { ExportAlbumModal } from './components/ExportAlbumModal';
+import { AlbumFlipbookModal } from './components/AlbumFlipbookModal';
+import { ShareFlipbookModal } from './components/ShareFlipbookModal';
+import { PublicFlipbookViewer } from './components/PublicFlipbookViewer';
+import { isValidShareIdFormat } from './utils/shareFlipbook';
 import { TemplatePickerModal } from './components/TemplatePickerModal';
 import { InitialSetupModal } from './components/InitialSetupModal';
 import { AddTextModal } from './components/AddTextModal';
@@ -60,7 +63,7 @@ export default function App() {
     return generateAlbumPages(
       10,
       isMobile ? '30:15' : '50:35',
-      isMobile ? 'basic-spread-2-vertical' : undefined
+      'basic-spread-2-full-bleed'
     );
   });
   const [isSetupComplete, setIsSetupComplete] = useState<boolean>(false);
@@ -76,6 +79,13 @@ export default function App() {
   // Modals
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
   const [isExportAlbumOpen, setIsExportAlbumOpen] = useState(false);
+  const [isFlipbookOpen, setIsFlipbookOpen] = useState(false);
+  const [isShareFlipbookOpen, setIsShareFlipbookOpen] = useState(false);
+  const [sharedViewId, setSharedViewId] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const param = new URLSearchParams(window.location.search).get('view') || '';
+    return isValidShareIdFormat(param) ? param : null;
+  });
   const [isTemplatePickerOpen, setIsTemplatePickerOpen] = useState(false);
   const [isAddTextModalOpen, setIsAddTextModalOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -228,7 +238,7 @@ export default function App() {
     const defaultPages = generateAlbumPages(
       10,
       isMobile ? '30:15' : '50:35',
-      isMobile ? 'basic-spread-2-vertical' : undefined
+      'basic-spread-2-full-bleed'
     );
     setPages(defaultPages);
     setActivePageIndex(0);
@@ -625,7 +635,7 @@ export default function App() {
   const handleAddPage = (templateId?: TemplateId) => {
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 1024;
     const newPageNumber = pages.length + 1;
-    const defaultTemplateId = templateId || (isMobile ? 'basic-spread-2-vertical' : WITH_TEXT_TEMPLATES[(newPageNumber - 1) % WITH_TEXT_TEMPLATES.length].id);
+    const defaultTemplateId = templateId || 'basic-spread-2-full-bleed';
     const currentAspectRatio = currentPage?.posterSettings?.aspectRatio || (isMobile ? '30:15' : '50:35');
     const newPage = createDefaultPage(newPageNumber, defaultTemplateId, (pages.length * 3) % SAMPLE_WEDDING_PHOTOS.length);
     newPage.posterSettings.aspectRatio = currentAspectRatio;
@@ -1196,7 +1206,7 @@ export default function App() {
         const defaultPages = generateAlbumPages(
           10,
           isMobile ? '30:15' : '50:35',
-          isMobile ? 'basic-spread-2-vertical' : undefined
+          'basic-spread-2-full-bleed'
         );
         setPages(defaultPages);
         setActivePageIndex(0);
@@ -1224,7 +1234,7 @@ export default function App() {
         setPages(generateAlbumPages(
           10,
           currentAspectRatio,
-          isMobile ? 'basic-spread-2-vertical' : undefined
+          'basic-spread-2-full-bleed'
         ));
         setActivePageIndex(0);
         setAutoSaveStatus('idle');
@@ -1235,12 +1245,11 @@ export default function App() {
   };
 
   const handleSetupComplete = (aspectRatio: import('./types').AspectRatioType, pageCount: number) => {
-    const isMobile = typeof window !== 'undefined' && window.innerWidth < 1024;
-    // On mobile default template for all pages is Mẫu số 3 ('basic-spread-2-vertical')
+    // Default template for all new album pages is Mẫu số 4 ('basic-spread-2-full-bleed')
     const newPages = generateAlbumPages(
       pageCount,
       aspectRatio,
-      isMobile ? 'basic-spread-2-vertical' : undefined
+      'basic-spread-2-full-bleed'
     );
     setPages(newPages);
     setActivePageIndex(0);
@@ -1248,6 +1257,42 @@ export default function App() {
     setAutoSaveStatus('saving');
   };
   
+  // Sync ?view=<shareId> with browser back/forward navigation
+  useEffect(() => {
+    const onPopState = () => {
+      const param = new URLSearchParams(window.location.search).get('view') || '';
+      setSharedViewId(isValidShareIdFormat(param) ? param : null);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const handleOpenSharedView = (shareId: string) => {
+    if (!isValidShareIdFormat(shareId)) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set('view', shareId);
+    window.history.pushState({}, '', url.toString());
+    setIsFlipbookOpen(false);
+    setIsShareFlipbookOpen(false);
+    setSharedViewId(shareId);
+  };
+
+  const handleExitSharedView = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('view');
+    window.history.pushState({}, '', url.toString());
+    setSharedViewId(null);
+  };
+
+  if (sharedViewId) {
+    return (
+      <PublicFlipbookViewer
+        shareId={sharedViewId}
+        onExitToEditor={handleExitSharedView}
+      />
+    );
+  }
+
   return (
     <div className="h-[100dvh] overflow-hidden flex flex-col bg-stone-100 font-sans text-stone-900 selection:bg-sky-200 selection:text-sky-900">
       {/* Modal: Khôi phục dự án đã lưu hay Tạo dự án mới */}
@@ -1271,6 +1316,7 @@ export default function App() {
         lastSavedTime={lastSavedTime}
         onOpenOrderModal={() => setIsOrderModalOpen(true)}
         onOpenExportModal={() => setIsExportAlbumOpen(true)}
+        onOpenFlipbook={() => setIsFlipbookOpen(true)}
         onResetAll={handleResetAll}
         onOpenSaveProject={() => setIsSaveModalOpen(true)}
         onOpenProjectManager={() => setIsProjectManagerOpen(true)}
@@ -1376,6 +1422,7 @@ export default function App() {
                 onSlotImageChange={handleSlotImageChange}
                 onSwapSlots={handleSwapSlots}
                 onUpdateSlot={handleUpdateSlot}
+                onRemoveSlotPhoto={handleRemovePhoto}
                 onOpenCropModal={(slot, index) => setEditingSlot({ slot, index })}
                 posterRef={posterRef}
                 onUpdatePosterSettings={handlePosterSettingsChange}
@@ -1396,6 +1443,7 @@ export default function App() {
               onMovePage={handleMovePage}
               onOpenTemplatePicker={() => setIsTemplatePickerOpen(true)}
               onOpenAddTextModal={() => setIsAddTextModalOpen(true)}
+              onOpenFlipbook={() => setIsFlipbookOpen(true)}
               onAutoFill={() => {
                 import('./utils/imageOptimizer').then(({ imageOptimizer }) => {
                   const images = imageOptimizer.getImages().map(i => i.id);
@@ -1533,6 +1581,23 @@ export default function App() {
         posterSettings={currentPage.posterSettings}
         onGetDesignDataUrl={handleGetDesignDataUrl}
         onUploadAllPages={handleUploadAllPages}
+      />
+
+      <AlbumFlipbookModal
+        isOpen={isFlipbookOpen}
+        onClose={() => setIsFlipbookOpen(false)}
+        pages={pages}
+        projectName={currentProjectName}
+        onJumpToEditPage={(pageIndex) => setActivePageIndex(pageIndex)}
+        onOpenShareModal={() => setIsShareFlipbookOpen(true)}
+      />
+
+      <ShareFlipbookModal
+        isOpen={isShareFlipbookOpen}
+        onClose={() => setIsShareFlipbookOpen(false)}
+        pages={pages}
+        projectName={currentProjectName}
+        onOpenSharedView={handleOpenSharedView}
       />
 
       <ProcessingToast />

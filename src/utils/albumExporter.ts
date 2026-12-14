@@ -836,3 +836,115 @@ export async function captureCanvasAs300DpiJpeg(
     outputCanvas.height = 0;
   }
 }
+
+/**
+ * Fast web-optimized JPEG capture (~1600px wide, ~150-250KB) for public 3D flipbook share links.
+ * Reuses the same font/image decode wait + WebKit blank-slot detection + Native Canvas 2D safety net.
+ */
+export async function captureCanvasAsWebPreviewJpeg(
+  element: HTMLElement,
+  aspectRatio: string = '50:35',
+  bgColor: string = '#ffffff',
+  maxWidth: number = 1600
+): Promise<string> {
+  await waitForImagesAndFonts(element);
+
+  const normalized = (aspectRatio || '50:35').replace('x', ':');
+  const parts = normalized.split(':').map(Number);
+  const wRatio = parts[0] || 50;
+  const hRatio = parts[1] || 35;
+
+  const elemWidth = Math.max(1, element.offsetWidth || 820);
+  const elemHeight = Math.max(1, element.offsetHeight || Math.round((elemWidth * hRatio) / wRatio));
+  const pixelRatio = Math.max(1, Math.min(2.2, maxWidth / elemWidth));
+  const targetWidth = Math.round(elemWidth * pixelRatio);
+  const targetHeight = Math.round(elemHeight * pixelRatio);
+
+  const { isSafari } = detectPlatform();
+  const slots = collectSlotGeometries(element, targetWidth, targetHeight);
+
+  let fontEmbedCSS: string | undefined;
+  try {
+    fontEmbedCSS = await getFontEmbedCSS(element);
+  } catch {
+    // Continue without embedded external font CSS
+  }
+
+  const transparentPixel =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
+  const renderDomToCanvas = async (withFonts: boolean): Promise<HTMLCanvasElement> => {
+    return toCanvas(element, {
+      pixelRatio,
+      backgroundColor: bgColor || '#ffffff',
+      fontEmbedCSS: withFonts ? fontEmbedCSS : undefined,
+      imagePlaceholder: transparentPixel,
+      cacheBust: false,
+      skipAutoScale: true,
+    });
+  };
+
+  let outputCanvas: HTMLCanvasElement | null = null;
+
+  try {
+    try {
+      outputCanvas = await renderDomToCanvas(true);
+    } catch {
+      outputCanvas = await renderDomToCanvas(false);
+    }
+
+    if (slots.length > 0 && outputCanvas) {
+      let blankSlots = findBlankPhotoSlots(outputCanvas, slots);
+      if (blankSlots.length > 0 && isSafari) {
+        outputCanvas.width = 0;
+        outputCanvas.height = 0;
+        await new Promise((r) => setTimeout(r, 100));
+        try {
+          outputCanvas = await renderDomToCanvas(true);
+        } catch {
+          outputCanvas = await renderDomToCanvas(false);
+        }
+        blankSlots = findBlankPhotoSlots(outputCanvas, slots);
+      }
+
+      if (blankSlots.length > 0 && outputCanvas) {
+        const ctx = outputCanvas.getContext('2d');
+        if (ctx) {
+          for (const slot of blankSlots) {
+            await paintSlotNative(ctx, slot);
+          }
+          await compositeForegroundLayers(outputCanvas, element, pixelRatio, fontEmbedCSS);
+        }
+      }
+    }
+  } catch {
+    outputCanvas = document.createElement('canvas');
+    outputCanvas.width = targetWidth;
+    outputCanvas.height = targetHeight;
+    const ctx = outputCanvas.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = bgColor || '#ffffff';
+      ctx.fillRect(0, 0, targetWidth, targetHeight);
+      for (const slot of slots) {
+        await paintSlotNative(ctx, slot);
+      }
+      await compositeForegroundLayers(outputCanvas, element, pixelRatio, fontEmbedCSS);
+    }
+  }
+
+  if (!outputCanvas || !outputCanvas.width || !outputCanvas.height) {
+    throw new Error('Không thể xuất ảnh xem trước cho trang này.');
+  }
+
+  try {
+    const dataUrl = outputCanvas.toDataURL('image/jpeg', 0.85);
+    if (!dataUrl || !dataUrl.startsWith('data:image/jpeg')) {
+      throw new Error('Không thể nén ảnh xem trước JPEG.');
+    }
+    return dataUrl;
+  } finally {
+    outputCanvas.width = 0;
+    outputCanvas.height = 0;
+  }
+}
+

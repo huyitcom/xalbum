@@ -4,6 +4,7 @@ import { v2 as cloudinary } from 'cloudinary';
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
+import crypto from 'crypto';
 import nodemailer from 'nodemailer';
 
 interface CustomerDetails {
@@ -390,9 +391,26 @@ async function handleOrderSubmission(
 export const app = express();
 const PORT = 3000;
 
-// CORS Support for seamless API communication
+// CORS Support (avoid wildcard on authenticated /api/share/* routes)
 app.use((req, res, next) => {
-  res.header('Access-Control-Allow-Origin', '*');
+  const isAuthShareRoute = req.path.startsWith('/api/share/') && req.method !== 'GET';
+  if (isAuthShareRoute) {
+    const origin = req.headers.origin;
+    const host = req.headers['x-forwarded-host'] || req.headers.host;
+    if (origin && host) {
+      try {
+        const parsedOrigin = new URL(origin);
+        if (parsedOrigin.host === String(host).split(',')[0].trim()) {
+          res.header('Access-Control-Allow-Origin', origin);
+          res.header('Vary', 'Origin');
+        }
+      } catch {
+        // Ignore malformed Origin header
+      }
+    }
+  } else {
+    res.header('Access-Control-Allow-Origin', '*');
+  }
   res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
   res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
   if (req.method === 'OPTIONS') {
@@ -582,7 +600,352 @@ app.post('/api/order/submit', async (req, res) => {
   });
 });
 
+// =========================================================================
+// SHARED FLIPBOOK API (Solution 1: Optimized Spread Previews + Share Link)
+// =========================================================================
+const SHARE_ID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
+const PAGE_KEY_RE = /^[a-zA-Z0-9_-]{1,32}$/;
+const ASPECT_RATIO_RE = /^[0-9]+[:x][0-9]+$/;
+const SHARES_BASE_DIR = path.resolve(UPLOADS_DIR, 'shares');
+const MAX_PREVIEW_BYTES = 4 * 1024 * 1024; // 4 MB max per web-preview spread
 
+function getFirebaseProjectId(): string {
+  if (process.env.FIREBASE_PROJECT_ID) return process.env.FIREBASE_PROJECT_ID;
+  try {
+    const cfgPath = path.join(process.cwd(), 'firebase-applet-config.json');
+    if (fs.existsSync(cfgPath)) {
+      const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+      if (typeof parsed?.projectId === 'string' && parsed.projectId.trim()) {
+        return parsed.projectId.trim();
+      }
+    }
+  } catch {
+    // Ignore read error
+  }
+  return 'photo-picker-507413';
+}
+
+let cachedFirebaseCerts: Record<string, string> | null = null;
+let cachedCertsExpiresAt = 0;
+
+async function fetchFirebasePublicCerts(): Promise<Record<string, string>> {
+  const now = Date.now();
+  if (cachedFirebaseCerts && now < cachedCertsExpiresAt) {
+    return cachedFirebaseCerts;
+  }
+  const resp = await fetch(
+    'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com'
+  );
+  if (!resp.ok) {
+    throw new Error('Không thể tải chứng chỉ xác thực Firebase.');
+  }
+  const cacheControl = resp.headers.get('cache-control') || '';
+  const maxAgeMatch = cacheControl.match(/max-age=(\d+)/);
+  const maxAgeSec = maxAgeMatch ? Math.min(3600 * 6, parseInt(maxAgeMatch[1], 10)) : 3600;
+  cachedFirebaseCerts = (await resp.json()) as Record<string, string>;
+  cachedCertsExpiresAt = now + maxAgeSec * 1000;
+  return cachedFirebaseCerts;
+}
+
+function decodeBase64Url(input: string): Buffer {
+  const normalized = input.replace(/-/g, '+').replace(/_/g, '/');
+  const padLen = (4 - (normalized.length % 4)) % 4;
+  return Buffer.from(normalized + '='.repeat(padLen), 'base64');
+}
+
+async function verifyFirebaseBearerToken(
+  req: express.Request
+): Promise<{ uid: string; email?: string; emailVerified: boolean }> {
+  const authHeader = req.headers.authorization || '';
+  if (!authHeader.startsWith('Bearer ')) {
+    throw new Error('Vui lòng đăng nhập tài khoản Google để tạo link chia sẻ.');
+  }
+  const token = authHeader.slice(7).trim();
+  const parts = token.split('.');
+  if (parts.length !== 3) {
+    throw new Error('Phiên đăng nhập không hợp lệ.');
+  }
+
+  const [headerB64, payloadB64, sigB64] = parts;
+  const header = JSON.parse(decodeBase64Url(headerB64).toString('utf8'));
+  const payload = JSON.parse(decodeBase64Url(payloadB64).toString('utf8'));
+
+  if (header?.alg !== 'RS256' || typeof header?.kid !== 'string') {
+    throw new Error('Định dạng mã xác thực không hợp lệ.');
+  }
+
+  const certs = await fetchFirebasePublicCerts();
+  const cert = certs[header.kid];
+  if (!cert) {
+    throw new Error('Không tìm thấy khóa xác thực phù hợp.');
+  }
+
+  const verifier = crypto.createVerify('RSA-SHA256');
+  verifier.update(`${headerB64}.${payloadB64}`);
+  verifier.end();
+  const signatureValid = verifier.verify(cert, decodeBase64Url(sigB64));
+  if (!signatureValid) {
+    throw new Error('Chữ ký xác thực không hợp lệ.');
+  }
+
+  const projectId = getFirebaseProjectId();
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (
+    payload?.aud !== projectId ||
+    payload?.iss !== `https://securetoken.google.com/${projectId}` ||
+    typeof payload?.sub !== 'string' ||
+    !payload.sub ||
+    typeof payload?.exp !== 'number' ||
+    payload.exp <= nowSec
+  ) {
+    throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+  }
+
+  return {
+    uid: payload.sub,
+    email: typeof payload.email === 'string' ? payload.email : undefined,
+    emailVerified: Boolean(payload.email_verified),
+  };
+}
+
+function resolveConfinedSharePath(shareId: string, fileName: string): string {
+  if (!SHARE_ID_RE.test(shareId)) {
+    throw new Error('Mã chia sẻ không hợp lệ.');
+  }
+  const targetDir = path.resolve(SHARES_BASE_DIR, shareId);
+  if (!targetDir.startsWith(SHARES_BASE_DIR + path.sep)) {
+    throw new Error('Đường dẫn thư mục không hợp lệ.');
+  }
+  const targetFile = path.resolve(targetDir, fileName);
+  if (!targetFile.startsWith(targetDir + path.sep)) {
+    throw new Error('Đường dẫn tệp tin không hợp lệ.');
+  }
+  return targetFile;
+}
+
+// 1. Sign direct browser-to-Cloudinary upload for shared flipbook spreads
+app.post('/api/share/sign-upload', async (req, res) => {
+  try {
+    const authUser = await verifyFirebaseBearerToken(req);
+    if (!authUser.emailVerified) {
+      return res.status(403).json({
+        success: false,
+        error: 'Tài khoản cần xác minh email (đăng nhập Google) để chia sẻ link.',
+      });
+    }
+
+    const { shareId, pageKey } = req.body || {};
+    if (typeof shareId !== 'string' || !SHARE_ID_RE.test(shareId)) {
+      return res.status(400).json({ success: false, error: 'Mã chia sẻ (shareId) không hợp lệ.' });
+    }
+    if (typeof pageKey !== 'string' || !PAGE_KEY_RE.test(pageKey)) {
+      return res.status(400).json({ success: false, error: 'Mã trang (pageKey) không hợp lệ.' });
+    }
+
+    const hasCloudinary = Boolean(
+      process.env.CLOUDINARY_CLOUD_NAME &&
+        process.env.CLOUDINARY_API_KEY &&
+        process.env.CLOUDINARY_API_SECRET
+    );
+
+    if (!hasCloudinary) {
+      if (!process.env.VERCEL) {
+        return res.json({ success: true, mode: 'local' });
+      }
+      return res.status(400).json({
+        success: false,
+        error:
+          'Chưa cấu hình CLOUDINARY trên server (CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET).',
+      });
+    }
+
+    const cld = getCloudinary();
+    const timestamp = Math.round(Date.now() / 1000);
+    const folder = `photobook_shares/${shareId}`;
+    const public_id = pageKey;
+    const signature = cld.utils.api_sign_request(
+      { timestamp, folder, public_id },
+      process.env.CLOUDINARY_API_SECRET!
+    );
+
+    return res.json({
+      success: true,
+      mode: 'cloudinary',
+      signature,
+      timestamp,
+      apiKey: process.env.CLOUDINARY_API_KEY,
+      cloudName: process.env.CLOUDINARY_CLOUD_NAME,
+      folder,
+      public_id,
+    });
+  } catch (err: any) {
+    const status = String(err?.message || '').includes('đăng nhập') ? 401 : 500;
+    return res.status(status).json({
+      success: false,
+      error: err?.message || 'Lỗi xác thực tải ảnh chia sẻ.',
+    });
+  }
+});
+
+// 2. Server-side upload endpoint (Cloudinary or confined local disk fallback in non-Vercel)
+app.post('/api/share/upload-page', async (req, res) => {
+  try {
+    const authUser = await verifyFirebaseBearerToken(req);
+    if (!authUser.emailVerified) {
+      return res.status(403).json({
+        success: false,
+        error: 'Tài khoản cần xác minh email (đăng nhập Google) để chia sẻ link.',
+      });
+    }
+
+    const { shareId, pageKey, dataUrl } = req.body || {};
+    if (typeof shareId !== 'string' || !SHARE_ID_RE.test(shareId)) {
+      return res.status(400).json({ success: false, error: 'Mã chia sẻ (shareId) không hợp lệ.' });
+    }
+    if (typeof pageKey !== 'string' || !PAGE_KEY_RE.test(pageKey)) {
+      return res.status(400).json({ success: false, error: 'Mã trang (pageKey) không hợp lệ.' });
+    }
+    if (typeof dataUrl !== 'string') {
+      return res.status(400).json({ success: false, error: 'Thiếu dữ liệu ảnh xem trước.' });
+    }
+
+    const mimeMatch = dataUrl.match(/^data:image\/(jpeg|jpg|webp|png);base64,([A-Za-z0-9+/=]+)$/);
+    if (!mimeMatch) {
+      return res.status(400).json({ success: false, error: 'Định dạng ảnh không hợp lệ.' });
+    }
+    const ext = mimeMatch[1] === 'png' ? 'png' : mimeMatch[1] === 'webp' ? 'webp' : 'jpg';
+    const imgBuffer = Buffer.from(mimeMatch[2], 'base64');
+    if (imgBuffer.length === 0 || imgBuffer.length > MAX_PREVIEW_BYTES) {
+      return res.status(413).json({ success: false, error: 'Dung lượng ảnh trang vượt quá 4MB.' });
+    }
+
+    const hasCloudinary = Boolean(
+      process.env.CLOUDINARY_CLOUD_NAME &&
+        process.env.CLOUDINARY_API_KEY &&
+        process.env.CLOUDINARY_API_SECRET
+    );
+
+    if (hasCloudinary) {
+      const cld = getCloudinary();
+      const result = await cld.uploader.upload(dataUrl, {
+        folder: `photobook_shares/${shareId}`,
+        public_id: pageKey,
+        overwrite: true,
+        resource_type: 'image',
+      });
+      return res.json({ success: true, url: result.secure_url });
+    }
+
+    if (process.env.VERCEL) {
+      return res.status(400).json({
+        success: false,
+        error:
+          'Chưa cấu hình CLOUDINARY trên Vercel (CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET).',
+      });
+    }
+
+    const fileName = `${pageKey}.${ext}`;
+    const targetFile = resolveConfinedSharePath(shareId, fileName);
+    fs.mkdirSync(path.dirname(targetFile), { recursive: true });
+    fs.writeFileSync(targetFile, imgBuffer);
+
+    return res.json({
+      success: true,
+      url: `/uploads/shares/${shareId}/${fileName}`,
+    });
+  } catch (err: any) {
+    const status = String(err?.message || '').includes('đăng nhập') ? 401 : 500;
+    return res.status(status).json({
+      success: false,
+      error: err?.message || 'Lỗi tải ảnh xem trước lên máy chủ.',
+    });
+  }
+});
+
+// 3. Non-Vercel local manifest fallback (used only if Firestore rules are not yet deployed on external project)
+app.post('/api/share/save-manifest', async (req, res) => {
+  try {
+    if (process.env.VERCEL) {
+      return res.status(400).json({ success: false, error: 'Vui lòng lưu metadata qua Firestore.' });
+    }
+    const authUser = await verifyFirebaseBearerToken(req);
+    if (!authUser.emailVerified) {
+      return res.status(403).json({ success: false, error: 'Cần xác minh tài khoản Google.' });
+    }
+
+    const { shareId, title, aspectRatio, hasCover, spreads } = req.body || {};
+    if (typeof shareId !== 'string' || !SHARE_ID_RE.test(shareId)) {
+      return res.status(400).json({ success: false, error: 'Mã chia sẻ không hợp lệ.' });
+    }
+    if (typeof title !== 'string' || title.trim().length < 1 || title.trim().length > 120) {
+      return res.status(400).json({ success: false, error: 'Tên album không hợp lệ.' });
+    }
+    if (typeof aspectRatio !== 'string' || !ASPECT_RATIO_RE.test(aspectRatio)) {
+      return res.status(400).json({ success: false, error: 'Tỷ lệ kích thước không hợp lệ.' });
+    }
+    if (!Array.isArray(spreads) || spreads.length < 1 || spreads.length > 60) {
+      return res.status(400).json({ success: false, error: 'Danh sách trang không hợp lệ.' });
+    }
+
+    const sanitizedSpreads = spreads.map((sp: any, idx: number) => {
+      const url = typeof sp?.imageUrl === 'string' ? sp.imageUrl.trim() : '';
+      if (!url || (!url.startsWith('https://') && !url.startsWith('/uploads/shares/'))) {
+        throw new Error('Đường dẫn ảnh trang không hợp lệ.');
+      }
+      return {
+        index: typeof sp?.index === 'number' ? sp.index : idx,
+        isCover: Boolean(sp?.isCover),
+        label: String(sp?.label || `Trang ${idx + 1}`).slice(0, 64),
+        imageUrl: url.slice(0, 1000),
+      };
+    });
+
+    const manifest = {
+      shareId,
+      ownerUid: authUser.uid,
+      title: title.trim(),
+      aspectRatio,
+      hasCover: Boolean(hasCover),
+      pageCount: sanitizedSpreads.length,
+      spreads: sanitizedSpreads,
+      createdAt: new Date().toISOString(),
+    };
+
+    const targetFile = resolveConfinedSharePath(shareId, 'manifest.json');
+    fs.mkdirSync(path.dirname(targetFile), { recursive: true });
+    fs.writeFileSync(targetFile, JSON.stringify(manifest, null, 2), 'utf8');
+
+    return res.json({ success: true, shareId });
+  } catch (err: any) {
+    const status = String(err?.message || '').includes('đăng nhập') ? 401 : 500;
+    return res.status(status).json({
+      success: false,
+      error: err?.message || 'Lỗi lưu thông tin link chia sẻ.',
+    });
+  }
+});
+
+// 4. Public capability GET endpoint for local manifest fallback
+app.get('/api/share/:shareId', (req, res) => {
+  try {
+    const shareId = String(req.params.shareId || '');
+    if (!SHARE_ID_RE.test(shareId)) {
+      return res.status(400).json({ success: false, error: 'Mã album không hợp lệ.' });
+    }
+    const targetFile = resolveConfinedSharePath(shareId, 'manifest.json');
+    if (!fs.existsSync(targetFile)) {
+      return res.status(404).json({ success: false, error: 'Không tìm thấy album chia sẻ này.' });
+    }
+    const raw = fs.readFileSync(targetFile, 'utf8');
+    const manifest = JSON.parse(raw);
+    return res.json({ success: true, album: manifest });
+  } catch (err: any) {
+    return res.status(500).json({
+      success: false,
+      error: err?.message || 'Không thể tải album chia sẻ.',
+    });
+  }
+});
 
 export default app;
 

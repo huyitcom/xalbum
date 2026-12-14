@@ -5,20 +5,113 @@
       "description": "User profile document with role information",
       "type": "object",
       "properties": {
-        "uid": { "type": "string", "description": "Firebase Auth user ID" },
-        "email": { "type": "string", "format": "email", "description": "User email address" },
-        "displayName": { "type": "string", "description": "User full name or display name" },
-        "photoURL": { "type": "string", "description": "User profile image URL" },
-        "role": { "type": "string", "description": "User role, such as vip or standard user", "enum": ["vip", "user", "admin"] },
-        "createdAt": { "type": "string", "description": "Account creation timestamp" }
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth user ID"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "User email address"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "User full name or display name"
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "User profile image URL"
+        },
+        "role": {
+          "type": "string",
+          "description": "User role, such as vip or standard user",
+          "enum": ["vip", "user", "admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Account creation server timestamp"
+        }
       },
-      "required": ["uid", "email"]
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "SharedAlbum": {
+      "title": "SharedAlbum",
+      "description": "Published 3D flipbook album with rendered web-preview spread image URLs",
+      "type": "object",
+      "properties": {
+        "shareId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique URL-safe share identifier matching the document ID"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the creator who published the shared flipbook"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Album title displayed in the public 3D flipbook viewer"
+        },
+        "aspectRatio": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[0-9]+[:x][0-9]+$",
+          "description": "Spread aspect ratio (e.g. 50:35, 30:30)"
+        },
+        "hasCover": {
+          "type": "boolean",
+          "description": "Whether the shared album includes a front/back wrap cover spread"
+        },
+        "pageCount": {
+          "type": "number",
+          "description": "Total number of spreads in the shared album (1 to 60)"
+        },
+        "spreads": {
+          "type": "array",
+          "description": "Bounded ordered list of rendered spread preview metadata and image URLs (1 to 60 items)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the share link was created"
+        }
+      },
+      "required": [
+        "shareId",
+        "ownerUid",
+        "title",
+        "aspectRatio",
+        "hasCover",
+        "pageCount",
+        "spreads",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
     "/users/{userId}": {
       "schema": "User",
       "description": "Collection of user profiles for authentication and VIP role checks"
+    },
+    "/sharedAlbums/{shareId}": {
+      "schema": "SharedAlbum",
+      "description": "Published 3D flipbook albums accessible via unguessable shareId links"
     }
   }
 }

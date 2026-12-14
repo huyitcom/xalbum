@@ -735,6 +735,14 @@ export const COVER_TEMPLATES: TemplateDefinition[] = [
     aspectRatio: '50:35',
     category: 'cover',
   },
+  {
+    id: 'cover-simple-duo',
+    name: 'Bìa 06: Tối Giản 2 Ảnh (Không Chữ)',
+    description: 'Bìa album đơn giản không chữ: 1 ảnh mặt trước và 1 ảnh mặt sau tràn viền gọn gàng.',
+    slotCount: 2,
+    aspectRatio: '50:35',
+    category: 'cover',
+  },
 ];
 
 export const TEMPLATES: TemplateDefinition[] = [
@@ -832,7 +840,7 @@ export const PHOTO_FILTERS = [
 
 export const createDefaultPage = (
   pageNumber: number,
-  templateId: TemplateId = 'album-50x35-memories',
+  templateId: TemplateId = 'basic-spread-2-full-bleed',
   photoOffset: number = 0,
   defaultAspectRatio?: string
 ): AlbumPage => {
@@ -868,15 +876,16 @@ export const generateAlbumPages = (
 ): AlbumPage[] => {
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 1024;
   const effectiveAspectRatio = defaultAspectRatio || (isMobile ? '30:15' : '50:35');
-  const effectiveTemplateId = defaultTemplateId || (isMobile ? 'basic-spread-2-vertical' : undefined);
+  const effectiveTemplateId = defaultTemplateId || 'basic-spread-2-full-bleed';
 
   let photoOffset = 0;
 
-  // Các trang ruột bên trong (Trang 1-2, 3-4, ...) xếp ĐẦU TIÊN
+  // Các trang ruột bên trong (Trang 1-2, 3-4, ...) xếp ĐẦU TIÊN - mặc định dùng Mẫu số 4 (2 ảnh full viền)
   const innerPages = Array.from({ length: pageCount }).map((_, i) => {
-    const templateDef = effectiveTemplateId
-      ? TEMPLATES.find((t) => t.id === effectiveTemplateId) || BASIC_TEMPLATES[2]
-      : WITH_TEXT_TEMPLATES[i % WITH_TEXT_TEMPLATES.length] || WITH_TEXT_TEMPLATES[0];
+    const templateDef =
+      TEMPLATES.find((t) => t.id === effectiveTemplateId) ||
+      TEMPLATES.find((t) => t.id === 'basic-spread-2-full-bleed') ||
+      BASIC_TEMPLATES[0];
     const page = createDefaultPage(i + 1, templateDef.id, photoOffset);
     if (effectiveAspectRatio) {
       page.posterSettings.aspectRatio = effectiveAspectRatio as any;

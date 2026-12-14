@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, Copy, Trash2, ChevronLeft, ChevronRight, LayoutGrid, Type, Sparkles } from 'lucide-react';
+import { Plus, Copy, Trash2, ChevronLeft, ChevronRight, LayoutGrid, Type, Sparkles, BookOpen } from 'lucide-react';
 import { AlbumPage, TemplateId } from '../types';
 import { TEMPLATES } from '../data/constants';
 import { TemplateThumbnail } from './EditorSidebar';
@@ -15,6 +15,7 @@ interface PageFilmstripProps {
   onOpenTemplatePicker: () => void;
   onOpenAddTextModal?: () => void;
   onAutoFill?: () => void;
+  onOpenFlipbook?: () => void;
 }
 
 export const PageFilmstrip: React.FC<PageFilmstripProps> = ({
@@ -28,6 +29,7 @@ export const PageFilmstrip: React.FC<PageFilmstripProps> = ({
   onOpenTemplatePicker,
   onOpenAddTextModal,
   onAutoFill,
+  onOpenFlipbook,
 }) => {
   const activeThumbRef = React.useRef<HTMLDivElement>(null);
   const scrollContainerRef = React.useRef<HTMLDivElement>(null);
@@ -72,10 +74,22 @@ export const PageFilmstrip: React.FC<PageFilmstripProps> = ({
           {onAutoFill && (
             <button
               onClick={onAutoFill}
-              className="flex items-center gap-1 text-[11px] font-semibold text-violet-700 hover:text-violet-800 bg-violet-50 hover:bg-violet-100 px-2.5 py-1 rounded-md border border-violet-200 transition cursor-pointer shadow-2xs ml-1"
+              className="flex items-center gap-1 text-[11px] font-semibold text-violet-700 hover:text-violet-800 bg-violet-50 hover:bg-violet-100 px-2.5 py-1 rounded-md border border-violet-200 transition cursor-pointer shadow-2xs ml-1 whitespace-nowrap shrink-0"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Rải hình tự động</span>
+            </button>
+          )}
+
+          {onOpenFlipbook && (
+            <button
+              type="button"
+              onClick={onOpenFlipbook}
+              className="flex items-center gap-1 text-[11px] font-semibold text-amber-800 hover:text-amber-900 bg-amber-50 hover:bg-amber-100 px-2.5 py-1 rounded-md border border-amber-200 transition cursor-pointer shadow-2xs ml-1 whitespace-nowrap shrink-0"
+              title="Xem trước quyển album ở chế độ lật trang 3D"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-amber-600" />
+              <span>Xem lật trang</span>
             </button>
           )}
         </div>
