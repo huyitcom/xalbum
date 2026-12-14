@@ -1,14 +1,16 @@
 import React, { useRef, useEffect } from 'react';
-import { Layers, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { Layers, ChevronLeft, ChevronRight, Plus, BookOpen } from 'lucide-react';
 import { AlbumPage } from '../types';
 import { TEMPLATES } from '../data/constants';
 import { TemplateThumbnail } from './EditorSidebar';
+import { useLanguage } from '../context/LanguageContext';
 
 interface MobileTopFilmstripProps {
   pages: AlbumPage[];
   activePageIndex: number;
   onSelectPage: (index: number) => void;
   onAddPage: () => void;
+  onOpenFlipbook?: () => void;
 }
 
 export const MobileTopFilmstrip: React.FC<MobileTopFilmstripProps> = ({
@@ -16,7 +18,9 @@ export const MobileTopFilmstrip: React.FC<MobileTopFilmstripProps> = ({
   activePageIndex,
   onSelectPage,
   onAddPage,
+  onOpenFlipbook,
 }) => {
+  const { t } = useLanguage();
   const activeThumbRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -35,7 +39,7 @@ export const MobileTopFilmstrip: React.FC<MobileTopFilmstripProps> = ({
   const isCurrentCover = Boolean(pages[activePageIndex]?.templateId?.startsWith('cover-'));
   const currentInnerIndex = pages.slice(0, activePageIndex).filter((p) => !p.templateId?.startsWith('cover-')).length;
   const currentPageNumber = isCurrentCover
-    ? 'Bìa Album'
+    ? t('Bìa Album', 'Album Cover')
     : `${currentInnerIndex * 2 + 1}-${currentInnerIndex * 2 + 2}`;
 
   const totalInnerPagesNumber = pages.filter((p) => !p.templateId?.startsWith('cover-')).length * 2;
@@ -46,20 +50,32 @@ export const MobileTopFilmstrip: React.FC<MobileTopFilmstripProps> = ({
       <div className="flex items-center justify-between text-xs text-stone-600 mb-1">
         <div className="flex items-center gap-1.5 font-bold text-stone-800 text-[11px]">
           <Layers className="w-3.5 h-3.5 text-sky-600" />
-          <span>{isCurrentCover ? 'Bìa Album' : `Trang ${currentPageNumber}`}</span>
+          <span>{isCurrentCover ? t('Bìa Album', 'Album Cover') : `${t('Trang', 'Page')} ${currentPageNumber}`}</span>
           <span className="text-stone-400 font-normal text-[10px]">
-            {isCurrentCover ? ' (Bìa Bọc)' : `/ ${totalInnerPagesNumber} trang`}
+            {isCurrentCover ? t(' (Bìa Bọc)', ' (Wrap)') : `/ ${totalInnerPagesNumber} ${t('trang', 'pages')}`}
           </span>
         </div>
 
-        {/* Navigation Arrows & Add Page */}
+        {/* Navigation Arrows, Flipbook & Add Page */}
         <div className="flex items-center gap-1">
+          {onOpenFlipbook && (
+            <button
+              type="button"
+              onClick={onOpenFlipbook}
+              className="flex items-center gap-1 px-1.5 py-0.5 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-[10px] rounded-md border border-amber-200 transition cursor-pointer"
+              title={t('Xem lật trang 3D', '3D Flipbook Preview')}
+            >
+              <BookOpen className="w-3 h-3 text-amber-600" />
+              <span>{t('Lật trang', 'Flipbook')}</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => onSelectPage(Math.max(0, activePageIndex - 1))}
             disabled={activePageIndex === 0}
             className="p-1 text-stone-500 hover:text-stone-900 active:bg-stone-100 rounded disabled:opacity-25 transition cursor-pointer"
-            title="Trang trước"
+            title={t('Trang trước', 'Previous page')}
           >
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
@@ -73,7 +89,7 @@ export const MobileTopFilmstrip: React.FC<MobileTopFilmstripProps> = ({
             onClick={() => onSelectPage(Math.min(pages.length - 1, activePageIndex + 1))}
             disabled={activePageIndex === pages.length - 1}
             className="p-1 text-stone-500 hover:text-stone-900 active:bg-stone-100 rounded disabled:opacity-25 transition cursor-pointer"
-            title="Trang sau"
+            title={t('Trang sau', 'Next page')}
           >
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
@@ -84,10 +100,10 @@ export const MobileTopFilmstrip: React.FC<MobileTopFilmstripProps> = ({
             type="button"
             onClick={onAddPage}
             className="flex items-center gap-1 px-1.5 py-0.5 bg-sky-50 hover:bg-sky-100 text-sky-700 font-bold text-[10px] rounded-md border border-sky-200 transition cursor-pointer"
-            title="Thêm trang mới"
+            title={t('Thêm trang mới', 'Add new page')}
           >
             <Plus className="w-3 h-3" />
-            <span>Thêm</span>
+            <span>{t('Thêm', 'Add')}</span>
           </button>
         </div>
       </div>

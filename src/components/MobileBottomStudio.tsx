@@ -33,6 +33,7 @@ import {
   Heart,
   Calendar,
   CopyCheck,
+  RotateCw,
 } from 'lucide-react';
 import { imageOptimizer, OptimizedImage } from '../utils/imageOptimizer';
 import { TemplateThumbnail } from './EditorSidebar';
@@ -334,10 +335,17 @@ export const MobileBottomStudio: React.FC<MobileBottomStudioProps> = ({
               filteredImages.map((img) => {
                 const isUsed = usedImageIds.includes(img.id);
                 return (
-                  <button
+                  <div
                     key={img.id}
-                    type="button"
                     onClick={() => handleSelectImageForSlot(img)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleSelectImageForSlot(img);
+                      }
+                    }}
                     className={`relative h-16 w-16 shrink-0 rounded-xl overflow-hidden border-2 transition transform active:scale-95 cursor-pointer shadow-xs ${
                       isUsed
                         ? 'border-emerald-500/80 opacity-90'
@@ -357,12 +365,26 @@ export const MobileBottomStudio: React.FC<MobileBottomStudioProps> = ({
                       </div>
                     )}
 
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void imageOptimizer.rotateImage(img.id, 90);
+                      }}
+                      disabled={img.status === 'processing'}
+                      className="absolute bottom-1 right-1 p-1 rounded-md bg-white/90 text-sky-600 shadow-xs active:scale-90 transition cursor-pointer disabled:opacity-50"
+                      title="Xoay ảnh 90°"
+                      aria-label="Xoay ảnh 90°"
+                    >
+                      <RotateCw className="w-2.5 h-2.5" />
+                    </button>
+
                     {img.status === 'processing' && (
                       <div className="absolute inset-0 bg-white/70 backdrop-blur-2xs flex items-center justify-center">
                         <div className="w-3.5 h-3.5 border-2 border-sky-500 border-t-transparent rounded-full animate-spin" />
                       </div>
                     )}
-                  </button>
+                  </div>
                 );
               })
             )}

@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { AspectRatioType } from '../types';
+import { useLanguage } from '../context/LanguageContext';
 
 interface InitialSetupModalProps {
   onComplete: (aspectRatio: AspectRatioType, pageCount: number) => void;
 }
 
 export const InitialSetupModal: React.FC<InitialSetupModalProps> = ({ onComplete }) => {
+  const { t } = useLanguage();
   const [aspectRatio, setAspectRatio] = useState<AspectRatioType>(() => {
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 1024;
     return isMobile ? '30:15' : '50:35';
@@ -21,16 +23,16 @@ export const InitialSetupModal: React.FC<InitialSetupModalProps> = ({ onComplete
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
       <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md my-auto flex flex-col max-h-[90vh]">
         <div className="p-6 overflow-y-auto flex-1">
-          <h2 className="text-xl font-bold text-stone-800 mb-6 text-center">Chọn kích thước album</h2>
+          <h2 className="text-xl font-bold text-stone-800 mb-6 text-center">{t('Chọn kích thước album', 'Choose Album Size')}</h2>
           <form onSubmit={handleSubmit} className="space-y-6">
             
             <div className="space-y-4">
               <span className="text-xs font-bold text-stone-800 uppercase tracking-wider block">
-                KÍCH THƯỚC
+                {t('KÍCH THƯỚC', 'SIZE')}
               </span>
               
               <div className="space-y-2">
-                <span className="text-[10px] font-bold text-stone-500 uppercase tracking-wider block">Layout vuông</span>
+                <span className="text-[10px] font-bold text-stone-500 uppercase tracking-wider block">{t('Layout vuông', 'Square Layout')}</span>
                 <div className="grid grid-cols-2 gap-2">
                   {[
                     { id: '30:15', label: '15x15' },
@@ -54,7 +56,7 @@ export const InitialSetupModal: React.FC<InitialSetupModalProps> = ({ onComplete
               </div>
 
               <div className="space-y-2">
-                <span className="text-[10px] font-bold text-stone-500 uppercase tracking-wider block">Layout đứng</span>
+                <span className="text-[10px] font-bold text-stone-500 uppercase tracking-wider block">{t('Layout đứng', 'Portrait Layout')}</span>
                 <div className="grid grid-cols-2 gap-2">
                   {[
                     { id: '30:21', label: '15x21' },
@@ -79,7 +81,7 @@ export const InitialSetupModal: React.FC<InitialSetupModalProps> = ({ onComplete
               </div>
 
               <div className="space-y-2">
-                <span className="text-[10px] font-bold text-stone-500 uppercase tracking-wider block">Layout ngang</span>
+                <span className="text-[10px] font-bold text-stone-500 uppercase tracking-wider block">{t('Layout ngang', 'Landscape Layout')}</span>
                 <div className="grid grid-cols-2 gap-2">
                   {[
                     { id: '50:20', label: '25x20' },
@@ -107,7 +109,7 @@ export const InitialSetupModal: React.FC<InitialSetupModalProps> = ({ onComplete
 
             <div className="space-y-2 pt-2 border-t border-stone-100">
               <span className="text-xs font-bold text-stone-800 uppercase tracking-wider block">
-                SỐ LƯỢNG LAYOUT (TRANG ĐÔI)
+                {t('SỐ LƯỢNG LAYOUT (TRANG ĐÔI)', 'NUMBER OF SPREADS')}
               </span>
               <div className="flex items-center gap-3">
                 <input
@@ -118,7 +120,9 @@ export const InitialSetupModal: React.FC<InitialSetupModalProps> = ({ onComplete
                   onChange={(e) => setPageCount(parseInt(e.target.value) || 1)}
                   className="w-24 px-4 py-2 bg-stone-50 border border-stone-200 rounded-xl text-stone-800 font-bold text-center focus:outline-none focus:ring-2 focus:ring-sky-500"
                 />
-                <span className="text-sm text-stone-500">trang đôi ({(pageCount || 0) * 2} trang đơn)</span>
+                <span className="text-sm text-stone-500">
+                  {t(`trang đôi (${(pageCount || 0) * 2} trang đơn)`, `spreads (${(pageCount || 0) * 2} pages)`)}
+                </span>
               </div>
             </div>
             
@@ -127,9 +131,9 @@ export const InitialSetupModal: React.FC<InitialSetupModalProps> = ({ onComplete
         <div className="p-4 border-t border-stone-100 bg-stone-50 rounded-b-3xl">
           <button
             onClick={handleSubmit}
-            className="w-full py-3.5 bg-stone-900 hover:bg-black text-white font-bold rounded-xl transition"
+            className="w-full py-3.5 bg-stone-900 hover:bg-black text-white font-bold rounded-xl transition cursor-pointer"
           >
-            Bắt đầu thiết kế
+            {t('Bắt đầu thiết kế', 'Start Designing')}
           </button>
         </div>
       </div>

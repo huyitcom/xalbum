@@ -1316,7 +1316,6 @@ export default function App() {
         lastSavedTime={lastSavedTime}
         onOpenOrderModal={() => setIsOrderModalOpen(true)}
         onOpenExportModal={() => setIsExportAlbumOpen(true)}
-        onOpenFlipbook={() => setIsFlipbookOpen(true)}
         onResetAll={handleResetAll}
         onOpenSaveProject={() => setIsSaveModalOpen(true)}
         onOpenProjectManager={() => setIsProjectManagerOpen(true)}
@@ -1347,6 +1346,7 @@ export default function App() {
               activePageIndex={activePageIndex}
               onSelectPage={(index) => setActivePageIndex(index)}
               onAddPage={handleAddPage}
+              onOpenFlipbook={() => setIsFlipbookOpen(true)}
             />
           </div>
 

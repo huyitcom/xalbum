@@ -16,6 +16,7 @@ import {
   PanelLeftClose,
 } from 'lucide-react';
 import { TemplateThumbnail } from './EditorSidebar';
+import { useLanguage } from '../context/LanguageContext';
 
 interface LeftLayoutPanelProps {
   templateId: TemplateId;
@@ -34,6 +35,7 @@ export const LeftLayoutPanel: React.FC<LeftLayoutPanelProps> = ({
   posterSettings,
   currentPageSlots,
 }) => {
+  const { t } = useLanguage();
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [layoutCategory, setLayoutCategory] = useState<'cover' | 'basic' | 'with-text' | 'vip'>('basic');
   const [appliedAllNotice, setAppliedAllNotice] = useState<boolean>(false);
@@ -83,17 +85,17 @@ export const LeftLayoutPanel: React.FC<LeftLayoutPanelProps> = ({
               <div className="w-7 h-7 rounded-lg bg-sky-100 text-sky-600 flex items-center justify-center">
                 <LayoutGrid className="w-4 h-4" />
               </div>
-              <span className="text-sm font-bold text-stone-800">Chọn Layout</span>
+              <span className="text-sm font-bold text-stone-800">{t('Chọn Layout', 'Choose Layout')}</span>
             </div>
 
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              title="Thu gọn / Ẩn bảng chọn Layout"
+              title={t('Thu gọn / Ẩn bảng chọn Layout', 'Collapse Layout panel')}
               className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-stone-600 hover:text-stone-900 bg-white hover:bg-stone-100 border border-stone-200/80 shadow-2xs transition cursor-pointer"
             >
               <PanelLeftClose className="w-3.5 h-3.5 text-stone-500" />
-              <span>Thu gọn</span>
+              <span>{t('Thu gọn', 'Hide')}</span>
             </button>
           </div>
 
@@ -110,7 +112,7 @@ export const LeftLayoutPanel: React.FC<LeftLayoutPanelProps> = ({
                     : 'text-stone-600 hover:text-stone-800'
                 }`}
               >
-                <span>Bìa</span>
+                <span>{t('Bìa', 'Cover')}</span>
               </button>
 
               <button
@@ -122,7 +124,7 @@ export const LeftLayoutPanel: React.FC<LeftLayoutPanelProps> = ({
                     : 'text-stone-500 hover:text-stone-800'
                 }`}
               >
-                Tiêu chuẩn
+                {t('Tiêu chuẩn', 'Standard')}
               </button>
 
               <button
@@ -134,7 +136,7 @@ export const LeftLayoutPanel: React.FC<LeftLayoutPanelProps> = ({
                     : 'text-stone-500 hover:text-stone-800'
                 }`}
               >
-                Chuyên nghiệp
+                {t('Chuyên nghiệp', 'Editorial')}
               </button>
 
               <button
@@ -146,7 +148,7 @@ export const LeftLayoutPanel: React.FC<LeftLayoutPanelProps> = ({
                     : 'text-stone-500 hover:text-stone-800'
                 }`}
               >
-                Họa tiết
+                {t('Họa tiết', 'Floral')}
               </button>
             </div>
 

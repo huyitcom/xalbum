@@ -270,6 +270,156 @@ class ImageOptimizerService {
     this.isProcessing = false;
   }
 
+  private rotatingIds = new Set<string>();
+
+  public isRotating(id: string): boolean {
+    return this.rotatingIds.has(id);
+  }
+
+  private canvasToDataUrl(canvas: HTMLCanvasElement, mimeType: string, quality: number): Promise<string> {
+    return new Promise((resolve) => {
+      canvas.toBlob(
+        (blob) => {
+          if (blob) {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result as string);
+            reader.onerror = () => resolve(canvas.toDataURL(mimeType, quality));
+            reader.readAsDataURL(blob);
+          } else {
+            resolve(canvas.toDataURL(mimeType, quality));
+          }
+        },
+        mimeType,
+        quality
+      );
+    });
+  }
+
+  private loadHtmlImage(src: string): Promise<HTMLImageElement> {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      if (src.startsWith('http://') || src.startsWith('https://')) {
+        img.crossOrigin = 'anonymous';
+      }
+      img.onload = () => resolve(img);
+      img.onerror = (err) => reject(err);
+      img.src = src;
+    });
+  }
+
+  /**
+   * Physically rotates a library image's pixel data by ±90° (swapping width & height)
+   * across originalUrl, previewUrl, and thumbnailUrl, persists to IndexedDB, and notifies subscribers.
+   */
+  async rotateImage(id: string, degrees: 90 | -90 = 90): Promise<boolean> {
+    if (this.rotatingIds.has(id)) return false;
+    const entry = this.registry.get(id);
+    if (!entry) return false;
+
+    const sourceUrl = entry.originalUrl || entry.previewUrl || entry.thumbnailUrl;
+    if (!sourceUrl) return false;
+
+    this.rotatingIds.add(id);
+    const processingEntry: OptimizedImage = { ...entry, status: 'processing' };
+    this.registry.set(id, processingEntry);
+    this.notify();
+
+    try {
+      const img = await this.loadHtmlImage(sourceUrl);
+      const natW = img.naturalWidth || img.width;
+      const natH = img.naturalHeight || img.height;
+      if (!natW || !natH) {
+        throw new Error('Invalid image dimensions');
+      }
+
+      // 1. Full-resolution rotated canvas (width & height swapped)
+      const fullCanvas = document.createElement('canvas');
+      fullCanvas.width = natH;
+      fullCanvas.height = natW;
+      const fullCtx = fullCanvas.getContext('2d');
+      if (!fullCtx) throw new Error('Canvas 2D context unavailable');
+
+      fullCtx.imageSmoothingEnabled = true;
+      fullCtx.imageSmoothingQuality = 'high';
+      fullCtx.translate(fullCanvas.width / 2, fullCanvas.height / 2);
+      fullCtx.rotate((degrees * Math.PI) / 180);
+      fullCtx.drawImage(img, -natW / 2, -natH / 2, natW, natH);
+
+      const keepPng = sourceUrl.startsWith('data:image/png');
+      const newOriginalUrl = await this.canvasToDataUrl(
+        fullCanvas,
+        keepPng ? 'image/png' : 'image/jpeg',
+        0.95
+      );
+
+      // 2. Preview canvas (~1800px max dim)
+      const scaleToMax = (srcCanvas: HTMLCanvasElement, maxDim: number) => {
+        let w = srcCanvas.width;
+        let h = srcCanvas.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) {
+            h = Math.round((h * maxDim) / w);
+            w = maxDim;
+          } else {
+            w = Math.round((w * maxDim) / h);
+            h = maxDim;
+          }
+        }
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, w);
+        c.height = Math.max(1, h);
+        const cctx = c.getContext('2d');
+        if (cctx) {
+          cctx.imageSmoothingEnabled = true;
+          cctx.imageSmoothingQuality = 'high';
+          cctx.drawImage(srcCanvas, 0, 0, c.width, c.height);
+        }
+        return c;
+      };
+
+      const previewCanvas = scaleToMax(fullCanvas, 1800);
+      const newPreviewUrl = await this.canvasToDataUrl(previewCanvas, 'image/jpeg', 0.85);
+
+      // 3. Thumbnail canvas (~240px max dim)
+      const thumbCanvas = scaleToMax(previewCanvas, 240);
+      const newThumbnailUrl = await this.canvasToDataUrl(thumbCanvas, 'image/jpeg', 0.72);
+
+      // Revoke any old blob URLs safely
+      if (entry.originalUrl?.startsWith('blob:')) URL.revokeObjectURL(entry.originalUrl);
+      if (entry.previewUrl?.startsWith('blob:') && entry.previewUrl !== entry.originalUrl) {
+        URL.revokeObjectURL(entry.previewUrl);
+      }
+      if (entry.thumbnailUrl?.startsWith('blob:') && entry.thumbnailUrl !== entry.originalUrl) {
+        URL.revokeObjectURL(entry.thumbnailUrl);
+      }
+
+      const updated: OptimizedImage = {
+        ...entry,
+        originalUrl: newOriginalUrl,
+        previewUrl: newPreviewUrl,
+        thumbnailUrl: newThumbnailUrl,
+        status: 'ready',
+        progress: 100,
+      };
+
+      // Guard in case image was deleted while rotating
+      if (this.registry.has(id)) {
+        this.registry.set(id, updated);
+        await this.persistImage(updated);
+      }
+      return true;
+    } catch (err) {
+      console.error('Failed to rotate image:', id, err);
+      if (this.registry.has(id)) {
+        this.registry.set(id, { ...entry, status: 'ready', progress: 100 });
+      }
+      return false;
+    } finally {
+      this.rotatingIds.delete(id);
+      this.notify();
+    }
+  }
+
   private resizeImage(file: File, maxDim: number, quality: number): Promise<string> {
     return new Promise((resolve) => {
       const img = new Image();

@@ -18,6 +18,7 @@ import {
   buildShareFlipbookUrl,
   fetchSharedAlbum,
 } from '../utils/shareFlipbook';
+import { useLanguage } from '../context/LanguageContext';
 
 interface PublicFlipbookViewerProps {
   shareId: string;
@@ -195,6 +196,7 @@ export const PublicFlipbookViewer: React.FC<PublicFlipbookViewerProps> = ({
   shareId,
   onExitToEditor,
 }) => {
+  const { t, lang } = useLanguage();
   const [album, setAlbum] = useState<SharedAlbumData | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -289,36 +291,40 @@ export const PublicFlipbookViewer: React.FC<PublicFlipbookViewerProps> = ({
   const { leaves, spreads, staticLeftBase, staticRightBase } = useMemo(() => {
     const builtLeaves: ImageLeaf[] = [];
     const builtSpreads: SpreadInfo[] = [];
+    const frontCoverText = lang === 'en' ? 'Front Cover' : 'Bìa trước';
+    const backCoverText = lang === 'en' ? 'Back Cover' : 'Bìa sau';
+    const pageWord = lang === 'en' ? 'Page' : 'Trang';
+    const pagesWord = lang === 'en' ? 'Pages' : 'Trang';
 
     if (hasCover && coverSpread) {
       builtSpreads.push({
-        label: 'Bìa trước',
-        shortLabel: 'Bìa trước',
+        label: frontCoverText,
+        shortLabel: frontCoverText,
         isCoverFront: true,
       });
 
       if (innerSpreads.length > 0) {
         builtLeaves.push({
           id: 'pub-leaf-front',
-          front: { imageUrl: coverSpread.imageUrl, side: 'cover-front', label: 'Bìa trước' },
-          back: { imageUrl: innerSpreads[0].imageUrl, side: 'left', label: 'Trang 1' },
+          front: { imageUrl: coverSpread.imageUrl, side: 'cover-front', label: frontCoverText },
+          back: { imageUrl: innerSpreads[0].imageUrl, side: 'left', label: `${pageWord} 1` },
         });
 
         for (let k = 1; k < innerSpreads.length; k++) {
           builtSpreads.push({
-            label: `Trang ${(k - 1) * 2 + 1} – ${k * 2}`,
+            label: `${pagesWord} ${(k - 1) * 2 + 1} – ${k * 2}`,
             shortLabel: `${(k - 1) * 2 + 1}-${k * 2}`,
           });
           builtLeaves.push({
             id: `pub-leaf-inner-${k}`,
-            front: { imageUrl: innerSpreads[k - 1].imageUrl, side: 'right', label: `Trang ${k * 2}` },
-            back: { imageUrl: innerSpreads[k].imageUrl, side: 'left', label: `Trang ${k * 2 + 1}` },
+            front: { imageUrl: innerSpreads[k - 1].imageUrl, side: 'right', label: `${pageWord} ${k * 2}` },
+            back: { imageUrl: innerSpreads[k].imageUrl, side: 'left', label: `${pageWord} ${k * 2 + 1}` },
           });
         }
 
         const lastIdx = innerSpreads.length - 1;
         builtSpreads.push({
-          label: `Trang ${lastIdx * 2 + 1} – ${lastIdx * 2 + 2}`,
+          label: `${pagesWord} ${lastIdx * 2 + 1} – ${lastIdx * 2 + 2}`,
           shortLabel: `${lastIdx * 2 + 1}-${lastIdx * 2 + 2}`,
         });
 
@@ -327,21 +333,21 @@ export const PublicFlipbookViewer: React.FC<PublicFlipbookViewerProps> = ({
           front: {
             imageUrl: innerSpreads[lastIdx].imageUrl,
             side: 'right',
-            label: `Trang ${lastIdx * 2 + 2}`,
+            label: `${pageWord} ${lastIdx * 2 + 2}`,
           },
-          back: { imageUrl: coverSpread.imageUrl, side: 'cover-back', label: 'Bìa sau' },
+          back: { imageUrl: coverSpread.imageUrl, side: 'cover-back', label: backCoverText },
         });
       } else {
         builtLeaves.push({
           id: 'pub-leaf-cover-only',
-          front: { imageUrl: coverSpread.imageUrl, side: 'cover-front', label: 'Bìa trước' },
-          back: { imageUrl: coverSpread.imageUrl, side: 'cover-back', label: 'Bìa sau' },
+          front: { imageUrl: coverSpread.imageUrl, side: 'cover-front', label: frontCoverText },
+          back: { imageUrl: coverSpread.imageUrl, side: 'cover-back', label: backCoverText },
         });
       }
 
       builtSpreads.push({
-        label: 'Bìa sau',
-        shortLabel: 'Bìa sau',
+        label: backCoverText,
+        shortLabel: backCoverText,
         isCoverBack: true,
       });
 
@@ -365,7 +371,7 @@ export const PublicFlipbookViewer: React.FC<PublicFlipbookViewerProps> = ({
 
     for (let k = 0; k < count; k++) {
       builtSpreads.push({
-        label: `Trang ${k * 2 + 1} – ${k * 2 + 2}`,
+        label: `${pagesWord} ${k * 2 + 1} – ${k * 2 + 2}`,
         shortLabel: `${k * 2 + 1}-${k * 2 + 2}`,
       });
     }
@@ -373,8 +379,8 @@ export const PublicFlipbookViewer: React.FC<PublicFlipbookViewerProps> = ({
     for (let k = 0; k < count - 1; k++) {
       builtLeaves.push({
         id: `pub-leaf-nocover-${k}`,
-        front: { imageUrl: innerSpreads[k].imageUrl, side: 'right', label: `Trang ${k * 2 + 2}` },
-        back: { imageUrl: innerSpreads[k + 1].imageUrl, side: 'left', label: `Trang ${(k + 1) * 2 + 1}` },
+        front: { imageUrl: innerSpreads[k].imageUrl, side: 'right', label: `${pageWord} ${k * 2 + 2}` },
+        back: { imageUrl: innerSpreads[k + 1].imageUrl, side: 'left', label: `${pageWord} ${(k + 1) * 2 + 1}` },
       });
     }
 
@@ -384,15 +390,15 @@ export const PublicFlipbookViewer: React.FC<PublicFlipbookViewerProps> = ({
       staticLeftBase: {
         imageUrl: innerSpreads[0].imageUrl,
         side: 'left' as FaceSide,
-        label: 'Trang 1',
+        label: `${pageWord} 1`,
       },
       staticRightBase: {
         imageUrl: innerSpreads[count - 1].imageUrl,
         side: 'right' as FaceSide,
-        label: `Trang ${count * 2}`,
+        label: `${pageWord} ${count * 2}`,
       },
     };
-  }, [hasCover, coverSpread, innerSpreads]);
+  }, [hasCover, coverSpread, innerSpreads, lang]);
 
   const maxStep = Math.max(0, spreads.length - 1);
 
@@ -510,7 +516,7 @@ export const PublicFlipbookViewer: React.FC<PublicFlipbookViewerProps> = ({
         }}
       >
         <Loader2 className="w-8 h-8 animate-spin text-amber-400" />
-        <p className="text-sm font-medium text-stone-300">Đang mở quyển album lật trang...</p>
+        <p className="text-sm font-medium text-stone-300">{t('Đang mở quyển album lật trang...', 'Opening 3D flipbook album...')}</p>
       </div>
     );
   }
@@ -529,9 +535,9 @@ export const PublicFlipbookViewer: React.FC<PublicFlipbookViewerProps> = ({
             <AlertCircle className="w-6 h-6" />
           </div>
           <div className="space-y-1.5">
-            <h1 className="text-base font-bold text-white">Không tìm thấy album chia sẻ</h1>
+            <h1 className="text-base font-bold text-white">{t('Không tìm thấy album chia sẻ', 'Shared album not found')}</h1>
             <p className="text-xs text-stone-400 leading-relaxed">
-              Đường dẫn này có thể đã bị chủ album xóa hoặc sai mã chia sẻ.
+              {t('Đường dẫn này có thể đã bị chủ album xóa hoặc sai mã chia sẻ.', 'This link may have been removed by the owner or the share code is invalid.')}
             </p>
           </div>
           <button
@@ -540,7 +546,7 @@ export const PublicFlipbookViewer: React.FC<PublicFlipbookViewerProps> = ({
             className="h-10 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-bold inline-flex items-center gap-2 transition cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Mở trình thiết kế album</span>
+            <span>{t('Mở trình thiết kế album', 'Open Album Studio')}</span>
           </button>
         </div>
       </div>
@@ -623,27 +629,27 @@ export const PublicFlipbookViewer: React.FC<PublicFlipbookViewerProps> = ({
             }`}
           >
             {isAutoPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-            <span className="hidden sm:inline">{isAutoPlaying ? 'Dừng lật' : 'Tự động lật'}</span>
+            <span className="hidden sm:inline">{isAutoPlaying ? t('Dừng lật', 'Pause') : t('Tự động lật', 'Auto Flip')}</span>
           </button>
 
           <button
             type="button"
             onClick={handleCopyCurrentLink}
             className="h-9 px-3 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/15 text-stone-100 border border-white/10 flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0"
-            title="Sao chép đường dẫn album"
+            title={t('Sao chép đường dẫn album', 'Copy album link')}
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-            <span className="hidden sm:inline">{copied ? 'Đã chép link' : 'Chép link'}</span>
+            <span className="hidden sm:inline">{copied ? t('Đã chép link', 'Copied') : t('Chép link', 'Copy Link')}</span>
           </button>
 
           <button
             type="button"
             onClick={onExitToEditor}
             className="h-9 px-3 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/10 flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0"
-            title="Quay lại trình thiết kế album"
+            title={t('Quay lại trình thiết kế album', 'Back to Album Studio')}
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Tự thiết kế album</span>
+            <span className="hidden md:inline">{t('Tự thiết kế album', 'Design Your Own')}</span>
           </button>
         </div>
       </header>
@@ -880,7 +886,7 @@ export const PublicFlipbookViewer: React.FC<PublicFlipbookViewerProps> = ({
               className="h-10 px-3 rounded-lg bg-white/10 hover:bg-white/15 text-stone-200 text-xs font-medium flex items-center gap-1.5 transition disabled:opacity-25 disabled:pointer-events-none cursor-pointer whitespace-nowrap shrink-0"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Về bìa đầu</span>
+              <span className="hidden sm:inline">{t('Về bìa đầu', 'Front Cover')}</span>
             </button>
 
             <div className="flex items-center gap-3">
@@ -894,7 +900,7 @@ export const PublicFlipbookViewer: React.FC<PublicFlipbookViewerProps> = ({
                 className="h-10 px-4 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium flex items-center gap-1.5 transition disabled:opacity-25 disabled:pointer-events-none cursor-pointer whitespace-nowrap shrink-0"
               >
                 <ChevronLeft className="w-4 h-4" />
-                <span>Lật lại</span>
+                <span>{t('Lật lại', 'Prev')}</span>
               </button>
 
               <span className="text-xs font-medium text-stone-200 tabular-nums whitespace-nowrap min-w-[96px] text-center">
@@ -910,13 +916,13 @@ export const PublicFlipbookViewer: React.FC<PublicFlipbookViewerProps> = ({
                 disabled={flippedCount >= maxStep}
                 className="h-10 px-4 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-25 disabled:pointer-events-none cursor-pointer whitespace-nowrap shrink-0"
               >
-                <span>Lật tiếp</span>
+                <span>{t('Lật tiếp', 'Next')}</span>
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
 
             <div className="hidden sm:flex items-center text-[11px] text-stone-400 whitespace-nowrap">
-              Vuốt hoặc bấm lên trang để lật
+              {t('Vuốt hoặc bấm lên trang để lật', 'Swipe or click page to flip')}
             </div>
           </div>
         </div>

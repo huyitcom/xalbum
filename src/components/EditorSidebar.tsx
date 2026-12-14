@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import { imageOptimizer, OptimizedImage } from '../utils/imageOptimizer';
 import { useEffect } from 'react';
+import { useLanguage } from '../context/LanguageContext';
 
 interface EditorSidebarProps {
   templateId: TemplateId;
@@ -1517,6 +1518,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
   currentPageSlots,
   onApplyThemeSet,
 }) => {
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<'images' | 'layouts' | 'text' | 'style'>('images');
   const [layoutCategory, setLayoutCategory] = useState<'cover' | 'basic' | 'with-text' | 'vip'>('basic');
   const [isDraggingOverLibrary, setIsDraggingOverLibrary] = useState(false);
@@ -1641,6 +1643,10 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
     imageOptimizer.removeImage(id);
   };
 
+  const rotateLibraryImage = (id: string) => {
+    void imageOptimizer.rotateImage(id, 90);
+  };
+
   const updateSettings = (key: keyof PosterSettings, value: any) => {
     onChangePosterSettings({ ...posterSettings, [key]: value });
     if (
@@ -1670,7 +1676,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
           }`}
         >
           <ImageIcon className="w-4 h-4 mb-1" />
-          Ảnh ({libraryImages.length})
+          {t('Ảnh', 'Photos')} ({libraryImages.length})
         </button>
         <button
           onClick={() => setActiveTab('layouts')}
@@ -1681,7 +1687,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
           }`}
         >
           <LayoutGrid className="w-4 h-4 mb-1" />
-          Layout
+          {t('Layout', 'Layout')}
         </button>
         <button
           onClick={() => setActiveTab('text')}
@@ -1692,7 +1698,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
           }`}
         >
           <Type className="w-4 h-4 mb-1" />
-          Chữ & Bìa
+          {t('Chữ & Bìa', 'Text & Cover')}
         </button>
         <button
           onClick={() => setActiveTab('style')}
@@ -1703,7 +1709,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
           }`}
         >
           <Palette className="w-4 h-4 mb-1" />
-          Size & Màu
+          {t('Size & Màu', 'Size & Style')}
         </button>
       </div>
 
@@ -1725,7 +1731,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                 }`}
               >
                 <span>📖</span>
-                <span>Bìa ({COVER_TEMPLATES.length})</span>
+                <span>{t('Bìa', 'Covers')} ({COVER_TEMPLATES.length})</span>
               </button>
 
               {/* Tab 1: Tiêu chuẩn */}
@@ -1738,7 +1744,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                     : 'text-stone-500 hover:text-stone-800'
                 }`}
               >
-                Tiêu chuẩn
+                {t('Tiêu chuẩn', 'Standard')}
               </button>
 
               {/* Tab 2: Chuyên nghiệp */}
@@ -1751,7 +1757,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                     : 'text-stone-500 hover:text-stone-800'
                 }`}
               >
-                Chuyên nghiệp
+                {t('Chuyên nghiệp', 'Editorial')}
               </button>
 
               {/* Tab 3: Họa tiết */}
@@ -1764,7 +1770,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                     : 'text-stone-500 hover:text-stone-800'
                 }`}
               >
-                Họa tiết
+                {t('Họa tiết', 'Floral')}
               </button>
             </div>
 
@@ -1775,10 +1781,10 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                   <div className="flex items-center justify-between">
                     <span className="px-2 py-0.5 rounded-full bg-amber-500 text-white font-bold text-[9px] uppercase tracking-wider flex items-center gap-1 shadow-2xs">
                       <Sparkles className="w-2.5 h-2.5" />
-                      Bộ chủ đề
+                      {t('Bộ chủ đề', 'Theme Set')}
                     </span>
                     <span className="text-[10px] font-semibold text-amber-900 bg-amber-100/90 px-1.5 py-0.5 rounded-md">
-                      10 layout đôi • 50x20 cm
+                      {t('10 layout đôi • 50x20 cm', '10 spreads • 50x20 cm')}
                     </span>
                   </div>
 
@@ -1787,9 +1793,9 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                       <img src="https://www.photobookvietnam.net/images/layout/lay01/01-02.png" alt="Hoa cỏ mùa xuân" className="w-full h-full object-cover" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h4 className="font-bold text-stone-900 text-xs truncate">Hoa cỏ mùa xuân</h4>
+                      <h4 className="font-bold text-stone-900 text-xs truncate">{t('Hoa cỏ mùa xuân', 'Spring Botanicals')}</h4>
                       <p className="text-[10px] text-stone-500 leading-tight">
-                        Trọn bộ 10 layout hoa cỏ vintage
+                        {t('Trọn bộ 10 layout hoa cỏ vintage', 'Full set of 10 vintage floral spreads')}
                       </p>
                     </div>
                   </div>
@@ -1798,17 +1804,17 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                     type="button"
                     onClick={() => onApplyThemeSet?.('theme-hoa-co-mua-xuan')}
                     className="w-full py-1.5 px-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 active:scale-[0.98] text-white font-bold text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
-                    title="Áp dụng toàn bộ layout và kích thước 50x20 cm cho toàn album"
+                    title={t('Áp dụng toàn bộ layout và kích thước 50x20 cm cho toàn album', 'Apply all theme layouts and 50x20 cm ratio to entire album')}
                   >
                     <Sparkles className="w-3.5 h-3.5" />
-                    <span>Áp dụng trọn bộ cho album</span>
+                    <span>{t('Áp dụng trọn bộ cho album', 'Apply full theme to album')}</span>
                   </button>
                 </div>
               )}
 
               {layoutCategory === 'vip' && (
                 <div className="text-[11px] font-semibold text-stone-600 mb-2 px-0.5">
-                  Các layout trong bộ "Hoa cỏ mùa xuân" (10 mẫu):
+                  {t('Các layout trong bộ "Hoa cỏ mùa xuân" (10 mẫu):', 'Layouts in "Spring Botanicals" (10 spreads):')}
                 </div>
               )}
 
@@ -1823,7 +1829,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                       <button
                         type="button"
                         onClick={() => onChangeTemplate(tmpl.id)}
-                        title={`${tmpl.name} (${tmpl.slotCount} ảnh)`}
+                        title={`${tmpl.name} (${tmpl.slotCount} ${t('ảnh', 'photos')})`}
                         style={{ aspectRatio: previewRatio }}
                         className={`w-full rounded-xl border-2 transition overflow-hidden relative group cursor-pointer flex items-center justify-center ${
                           templateId === tmpl.id
@@ -1840,10 +1846,10 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                       </button>
                       <div className="flex items-center justify-between px-0.5 text-[11px] leading-tight">
                         <span className="font-medium text-stone-700 truncate" title={tmpl.name}>
-                          {tmpl.name.replace('Layout Đôi ', 'Trang ')}
+                          {tmpl.name.replace('Layout Đôi ', t('Trang ', 'Page '))}
                         </span>
                         <span className="text-stone-400 text-[10px] shrink-0 font-normal">
-                          {tmpl.slotCount} ảnh
+                          {tmpl.slotCount} {t('ảnh', 'photos')}
                         </span>
                       </div>
                     </div>
@@ -1867,12 +1873,12 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                   {appliedAllNotice ? (
                     <>
                       <Check className="w-4 h-4 text-emerald-100 animate-in zoom-in-75 duration-150" />
-                      <span>Đã áp dụng cho tất cả các trang!</span>
+                      <span>{t('Đã áp dụng cho tất cả các trang!', 'Applied to all pages!')}</span>
                     </>
                   ) : (
                     <>
                       <CopyCheck className="w-4 h-4 text-stone-300" />
-                      <span>Áp dụng cho tất cả trang</span>
+                      <span>{t('Áp dụng cho tất cả trang', 'Apply to all pages')}</span>
                     </>
                   )}
                 </button>
@@ -1925,7 +1931,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                           : 'text-stone-500 hover:text-stone-700'
                       }`}
                     >
-                      Tất cả ({libraryImages.length})
+                      {t('Tất cả', 'All')} ({libraryImages.length})
                     </button>
                     <button
                       type="button"
@@ -1936,7 +1942,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                           : 'text-stone-500 hover:text-stone-700'
                       }`}
                     >
-                      Chưa dùng ({unusedCount})
+                      {t('Chưa dùng', 'Unused')} ({unusedCount})
                     </button>
                     <button
                       type="button"
@@ -1947,7 +1953,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                           : 'text-stone-500 hover:text-stone-700'
                       }`}
                     >
-                      Đã dùng ({usedCount})
+                      {t('Đã dùng', 'Used')} ({usedCount})
                     </button>
                   </div>
                 </div>
@@ -1959,8 +1965,8 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
               {libraryImages.length === 0 ? (
                 <div className="py-8 flex flex-col items-center justify-center text-stone-400 text-center bg-stone-50 rounded-xl border border-stone-100">
                   <ImageIcon className="w-8 h-8 mb-2 opacity-20" />
-                  <p className="text-[11px]">Chưa có ảnh nào.</p>
-                  <p className="text-[10px] opacity-70">Tải ảnh lên để bắt đầu thiết kế</p>
+                  <p className="text-[11px]">{t('Chưa có ảnh nào.', 'No photos yet.')}</p>
+                  <p className="text-[10px] opacity-70">{t('Tải ảnh lên để bắt đầu thiết kế', 'Upload photos to start designing')}</p>
                 </div>
               ) : (
                 (() => {
@@ -1975,7 +1981,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                     return (
                       <div className="py-8 flex flex-col items-center justify-center text-stone-400 text-center bg-stone-50 rounded-xl border border-stone-100 mt-2">
                         <ImageIcon className="w-8 h-8 mb-2 opacity-20" />
-                        <p className="text-[11px]">Không có ảnh nào phù hợp.</p>
+                        <p className="text-[11px]">{t('Không có ảnh nào phù hợp.', 'No matching photos.')}</p>
                       </div>
                     );
                   }
@@ -1994,7 +2000,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                         e.dataTransfer.setData('application/photobook-image-id', img.id);
                         e.dataTransfer.effectAllowed = 'copy';
                       }}
-                      title="Kéo thả vào khung hoặc nhấp đúp (double click) để phóng to xem ảnh"
+                      title={t('Kéo thả vào khung hoặc nhấp đúp (double click) để phóng to xem ảnh', 'Drag into a frame or double-click to enlarge')}
                       className={`relative w-full mb-2 break-inside-avoid bg-stone-200 rounded-lg overflow-hidden group cursor-grab active:cursor-grabbing border ${isUsed ? 'border-emerald-500 shadow-emerald-500/20' : 'border-stone-200 shadow-sm'} hover:ring-2 hover:ring-sky-500 transition-all inline-block`}
                     >
                       <img src={img.thumbnailUrl} alt="Library item" className={`w-full h-auto block pointer-events-none ${isUsed ? 'opacity-80' : ''}`} />
@@ -2008,16 +2014,31 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                           <div className="w-4 h-4 border-2 border-sky-500 border-t-transparent rounded-full animate-spin"></div>
                         </div>
                       )}
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          removeLibraryImage(img.id);
-                        }}
-                        className="absolute top-1 right-1 p-1 bg-white/90 text-red-500 rounded-md opacity-0 group-hover:opacity-100 hover:bg-red-50 transition-all cursor-pointer shadow-sm z-10"
-                        title="Xóa ảnh"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      <div className="absolute top-1 right-1 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all z-10">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            rotateLibraryImage(img.id);
+                          }}
+                          disabled={img.status === 'processing'}
+                          className="p-1 bg-white/95 text-sky-600 rounded-md hover:bg-sky-50 transition-all cursor-pointer shadow-sm disabled:opacity-50"
+                          title={t('Xoay ảnh 90°', 'Rotate photo 90°')}
+                        >
+                          <RotateCw className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeLibraryImage(img.id);
+                          }}
+                          className="p-1 bg-white/95 text-red-500 rounded-md hover:bg-red-50 transition-all cursor-pointer shadow-sm"
+                          title={t('Xóa ảnh', 'Remove photo')}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   )})}
                     </div>
@@ -2031,10 +2052,14 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
               {libraryImages.length > 0 && (
                 <div className="flex items-center justify-between px-0.5">
                   <span className="text-[10px] text-stone-400 font-semibold">
-                    {imageFilter === 'unused' ? 'Hình chưa đưa vào layout' : imageFilter === 'used' ? 'Hình đã đưa vào layout' : 'Toàn bộ thư viện ảnh'}
+                    {imageFilter === 'unused'
+                      ? t('Hình chưa đưa vào layout', 'Unused photos')
+                      : imageFilter === 'used'
+                      ? t('Hình đã đưa vào layout', 'Used photos')
+                      : t('Toàn bộ thư viện ảnh', 'Full photo library')}
                   </span>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] text-stone-400 font-semibold">Cột:</span>
+                    <span className="text-[10px] text-stone-400 font-semibold">{t('Cột:', 'Cols:')}</span>
                     <div className="flex bg-stone-100 rounded-lg p-0.5">
                       {[2, 3, 4].map((col) => (
                         <button
@@ -2067,7 +2092,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                   className="flex-1 py-2.5 px-3 border-2 border-dashed border-sky-300 hover:border-sky-500 bg-sky-50 hover:bg-sky-100 text-sky-700 rounded-xl flex items-center justify-center gap-2 transition cursor-pointer group shadow-2xs"
                 >
                   <UploadCloud className="w-4 h-4 group-hover:scale-110 transition-transform text-sky-600" />
-                  <span className="text-xs font-bold uppercase tracking-wider">Tải ảnh lên</span>
+                  <span className="text-xs font-bold uppercase tracking-wider">{t('Tải ảnh lên', 'Upload Photos')}</span>
                 </button>
 
                 {libraryImages.length > 0 && (
@@ -2075,10 +2100,10 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                     type="button"
                     onClick={() => setShowConfirmClearModal(true)}
                     className="py-2.5 px-3 border border-rose-200 hover:border-rose-300 bg-rose-50/80 hover:bg-rose-100 text-rose-700 active:bg-rose-200 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer shadow-2xs group shrink-0"
-                    title="Xóa toàn bộ ảnh trong thư viện để nạp ảnh mới"
+                    title={t('Xóa toàn bộ ảnh trong thư viện để nạp ảnh mới', 'Clear all photos in library to upload a new batch')}
                   >
                     <Trash2 className="w-4 h-4 text-rose-500 group-hover:scale-110 transition-transform" />
-                    <span className="text-xs font-bold whitespace-nowrap">Xóa hết ({libraryImages.length})</span>
+                    <span className="text-xs font-bold whitespace-nowrap">{t('Xóa hết', 'Clear All')} ({libraryImages.length})</span>
                   </button>
                 )}
               </div>
@@ -2090,7 +2115,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                   className="w-full py-2 px-3 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white rounded-xl text-xs font-bold shadow-xs flex items-center justify-center gap-1.5 transition cursor-pointer animate-in fade-in"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>Nối lại {missingImagesCount} ảnh vào khung</span>
+                  <span>{t(`Nối lại ${missingImagesCount} ảnh vào khung`, `Relink ${missingImagesCount} missing photos`)}</span>
                 </button>
               )}
             </div>
@@ -2105,16 +2130,16 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-sky-900 flex items-center gap-1.5">
                   <Type className="w-4 h-4 text-sky-600" />
-                  Nội Dung Chữ & Bìa Album
+                  {t('Nội Dung Chữ & Bìa Album', 'Text & Cover Content')}
                 </span>
                 {templateId.startsWith('cover-') && (
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-white shadow-2xs">
-                    Trang Bìa
+                    {t('Trang Bìa', 'Cover')}
                   </span>
                 )}
               </div>
               <p className="text-[11px] text-stone-600 leading-relaxed">
-                💡 <span className="font-semibold text-stone-700">Mẹo:</span> Bạn có thể nhấp trực tiếp vào bất kỳ dòng chữ nào trên bìa/trang để chỉnh sửa tức thì.
+                💡 <span className="font-semibold text-stone-700">{t('Mẹo:', 'Tip:')}</span> {t('Bạn có thể nhấp trực tiếp vào bất kỳ dòng chữ nào trên bìa/trang để chỉnh sửa tức thì.', 'Click directly on any text on the cover or page to edit inline.')}
               </p>
             </div>
 
@@ -2123,15 +2148,15 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
               <div className="flex items-center justify-between pb-1 border-b border-stone-200/60">
                 <span className="text-xs font-bold text-stone-800 uppercase tracking-wider flex items-center gap-1.5">
                   <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500/20" />
-                  Tên Cô Dâu & Chú Rể
+                  {t('Tên Cô Dâu & Chú Rể', 'Couple Names')}
                 </span>
               </div>
 
               {/* Groom Name */}
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-stone-600 flex items-center justify-between">
-                  <span>Tên Chú Rể</span>
-                  <span className="text-[10px] text-stone-400 font-normal">Hiển thị trên bìa & gáy</span>
+                  <span>{t('Tên Chú Rể', 'Groom Name')}</span>
+                  <span className="text-[10px] text-stone-400 font-normal">{t('Hiển thị trên bìa & gáy', 'Shown on cover & spine')}</span>
                 </label>
                 <input
                   type="text"
@@ -2144,7 +2169,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                       });
                     }
                   }}
-                  placeholder="VD: TUẤN ANH"
+                  placeholder={t('VD: TUẤN ANH', 'e.g. ALEX')}
                   className="w-full text-xs font-medium px-3 py-2 bg-white border border-stone-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none transition shadow-2xs uppercase"
                 />
               </div>
@@ -2152,7 +2177,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
               {/* Connector */}
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-stone-600 flex items-center justify-between">
-                  <span>Từ Nối Giữa Hai Tên</span>
+                  <span>{t('Từ Nối Giữa Hai Tên', 'Name Connector')}</span>
                 </label>
                 <div className="grid grid-cols-5 gap-1">
                   {['and', '&', '✦', 'và', 'with'].map((conn) => (
@@ -2182,8 +2207,8 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
               {/* Bride Name */}
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-stone-600 flex items-center justify-between">
-                  <span>Tên Cô Dâu</span>
-                  <span className="text-[10px] text-stone-400 font-normal">Hiển thị trên bìa & gáy</span>
+                  <span>{t('Tên Cô Dâu', 'Bride Name')}</span>
+                  <span className="text-[10px] text-stone-400 font-normal">{t('Hiển thị trên bìa & gáy', 'Shown on cover & spine')}</span>
                 </label>
                 <input
                   type="text"
@@ -2196,7 +2221,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                       });
                     }
                   }}
-                  placeholder="VD: BẢO NGỌC"
+                  placeholder={t('VD: BẢO NGỌC', 'e.g. CLAIRE')}
                   className="w-full text-xs font-medium px-3 py-2 bg-white border border-stone-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none transition shadow-2xs uppercase"
                 />
               </div>
@@ -2206,7 +2231,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                 <label className="text-[11px] font-semibold text-stone-600 flex items-center justify-between">
                   <span className="flex items-center gap-1">
                     <Calendar className="w-3.5 h-3.5 text-stone-500" />
-                    Ngày Cưới / Năm
+                    {t('Ngày Cưới / Năm', 'Wedding Date / Year')}
                   </span>
                 </label>
                 <input
@@ -2220,7 +2245,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                       });
                     }
                   }}
-                  placeholder="VD: 10.06.2026 hoặc OCTOBER 2026"
+                  placeholder={t('VD: 10.06.2026 hoặc OCTOBER 2026', 'e.g. 10.06.2026 or OCTOBER 2026')}
                   className="w-full text-xs font-medium px-3 py-2 bg-white border border-stone-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none transition shadow-2xs"
                 />
               </div>
@@ -2228,7 +2253,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
               {/* Tagline */}
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-stone-600 flex items-center justify-between">
-                  <span>Tiêu Đề Bìa / Khẩu Hiệu (Tagline)</span>
+                  <span>{t('Tiêu Đề Bìa / Khẩu Hiệu (Tagline)', 'Cover Title / Tagline')}</span>
                 </label>
                 <input
                   type="text"
@@ -2241,7 +2266,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                       });
                     }
                   }}
-                  placeholder="VD: OUR WEDDING DAY hoặc SAVE THE DATE"
+                  placeholder={t('VD: OUR WEDDING DAY hoặc SAVE THE DATE', 'e.g. OUR WEDDING DAY or SAVE THE DATE')}
                   className="w-full text-xs font-medium px-3 py-2 bg-white border border-stone-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none transition shadow-2xs uppercase"
                 />
               </div>
@@ -2249,7 +2274,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
               {/* Subtext / Quotes */}
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-stone-600 flex items-center justify-between">
-                  <span>Lời Chúc / Lời Thề Ước (Trích dẫn)</span>
+                  <span>{t('Lời Chúc / Lời Thề Ước (Trích dẫn)', 'Quote / Dedication')}</span>
                 </label>
                 <textarea
                   rows={3}
@@ -2262,13 +2287,13 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                       });
                     }
                   }}
-                  placeholder="Nhập lời chúc, câu châm ngôn hoặc trích dẫn tình yêu..."
+                  placeholder={t('Nhập lời chúc, câu châm ngôn hoặc trích dẫn tình yêu...', 'Enter a wedding quote or dedication...')}
                   className="w-full text-xs p-2.5 bg-white border border-stone-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none transition shadow-2xs resize-none"
                 />
 
                 {/* Quick Quote Suggestions */}
                 <div className="pt-1">
-                  <span className="text-[10px] text-stone-400 font-semibold block mb-1">Mẫu gợi ý nhanh:</span>
+                  <span className="text-[10px] text-stone-400 font-semibold block mb-1">{t('Mẫu gợi ý nhanh:', 'Quick suggestions:')}</span>
                   <div className="space-y-1">
                     {[
                       '“Every love story is beautiful, but ours is my favorite.”',
@@ -2300,7 +2325,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
               {/* Font Selection */}
               <div className="space-y-1.5 pt-1 border-t border-stone-200/60">
                 <label className="text-[11px] font-semibold text-stone-600 block">
-                  Kiểu Phông Chữ Tên (Typography)
+                  {t('Kiểu Phông Chữ Tên (Typography)', 'Title Font (Typography)')}
                 </label>
                 <select
                   value={textConfig?.namesFont || 'Bodoni Moda, serif'}
@@ -2314,30 +2339,30 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                   }}
                   className="w-full text-xs p-2 bg-white border border-stone-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none cursor-pointer shadow-2xs font-medium"
                 >
-                  <option value="Bodoni Moda, serif">Bodoni Moda (Cổ điển, Sang trọng)</option>
-                  <option value="Cormorant Garamond, serif">Cormorant Garamond (Thơ mộng, Tinh tế)</option>
-                  <option value="Cinzel, serif">Cinzel (Hoàng gia, Đẳng cấp)</option>
-                  <option value="Montserrat, sans-serif">Montserrat (Hiện đại, Tinh gọn)</option>
-                  <option value="Playfair Display, serif">Playfair Display (Lãng mạn, Nữ tính)</option>
-                  <option value="Great Vibes, cursive">Great Vibes (Viết tay nghệ thuật)</option>
-                  <option value="Alex Brush, cursive">Alex Brush (Thư pháp bay bổng)</option>
-                  <option value="Plus Jakarta Sans, sans-serif">Plus Jakarta Sans (Tối giản, Dễ đọc)</option>
+                  <option value="Bodoni Moda, serif">Bodoni Moda ({t('Cổ điển, Sang trọng', 'Classic, Editorial')})</option>
+                  <option value="Cormorant Garamond, serif">Cormorant Garamond ({t('Thơ mộng, Tinh tế', 'Poetic, Refined')})</option>
+                  <option value="Cinzel, serif">Cinzel ({t('Hoàng gia, Đẳng cấp', 'Regal, Formal')})</option>
+                  <option value="Montserrat, sans-serif">Montserrat ({t('Hiện đại, Tinh gọn', 'Modern, Clean')})</option>
+                  <option value="Playfair Display, serif">Playfair Display ({t('Lãng mạn, Nữ tính', 'Romantic, Serif')})</option>
+                  <option value="Great Vibes, cursive">Great Vibes ({t('Viết tay nghệ thuật', 'Artistic Script')})</option>
+                  <option value="Alex Brush, cursive">Alex Brush ({t('Thư pháp bay bổng', 'Flowing Calligraphy')})</option>
+                  <option value="Plus Jakarta Sans, sans-serif">Plus Jakarta Sans ({t('Tối giản, Dễ đọc', 'Minimal, Legible')})</option>
                 </select>
               </div>
 
               {/* Color Swatches */}
               <div className="space-y-1.5">
                 <label className="text-[11px] font-semibold text-stone-600 block">
-                  Màu Sắc Chữ
+                  {t('Màu Sắc Chữ', 'Text Color')}
                 </label>
                 <div className="grid grid-cols-6 gap-1.5">
                   {[
-                    { name: 'Đen than', value: '#1c1917' },
-                    { name: 'Vàng Gold', value: '#b45309' },
-                    { name: 'Nâu ấm', value: '#78350f' },
-                    { name: 'Trắng tuyết', value: '#ffffff' },
-                    { name: 'Hồng pastel', value: '#be185d' },
-                    { name: 'Xanh Navy', value: '#1e3a8a' },
+                    { name: t('Đen than', 'Charcoal'), value: '#1c1917' },
+                    { name: t('Vàng Gold', 'Gold'), value: '#b45309' },
+                    { name: t('Nâu ấm', 'Warm Brown'), value: '#78350f' },
+                    { name: t('Trắng tuyết', 'Snow White'), value: '#ffffff' },
+                    { name: t('Hồng pastel', 'Rose'), value: '#be185d' },
+                    { name: t('Xanh Navy', 'Navy'), value: '#1e3a8a' },
                   ].map((color) => (
                     <button
                       key={color.value}
@@ -2385,12 +2410,12 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                     {textAppliedNotice ? (
                       <>
                         <Check className="w-4 h-4 text-emerald-100" />
-                        <span>Đã áp dụng cho tất cả các trang!</span>
+                        <span>{t('Đã áp dụng cho tất cả các trang!', 'Applied to all pages!')}</span>
                       </>
                     ) : (
                       <>
                         <CopyCheck className="w-4 h-4 text-stone-300" />
-                        <span>Áp dụng tên & ngày cho toàn bộ Album</span>
+                        <span>{t('Áp dụng tên & ngày cho toàn bộ Album', 'Apply names & date to all pages')}</span>
                       </>
                     )}
                   </button>
@@ -2403,10 +2428,10 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-stone-800 uppercase tracking-wider flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                  Chữ Nghệ Thuật Tự Do
+                  {t('Chữ Nghệ Thuật Tự Do', 'Custom Text Layers')}
                 </span>
                 <span className="text-[10px] text-stone-400 font-semibold">
-                  {customTexts?.length || 0} chữ trên trang
+                  {customTexts?.length || 0} {t('chữ trên trang', 'on page')}
                 </span>
               </div>
 
@@ -2417,7 +2442,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                   className="w-full py-2 px-3 bg-white hover:bg-sky-50 border-2 border-dashed border-sky-300 hover:border-sky-500 text-sky-700 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer shadow-2xs"
                 >
                   <Plus className="w-4 h-4 text-sky-600" />
-                  <span>Thêm Chữ Nghệ Thuật Mới</span>
+                  <span>{t('Thêm Chữ Nghệ Thuật Mới', 'Add Custom Text')}</span>
                 </button>
               )}
 
@@ -2531,7 +2556,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
             <div className="bg-stone-50 p-3.5 rounded-2xl border border-stone-200/80 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-stone-800 uppercase tracking-wider block">
-                  Đường gióng & Vùng in ấn
+                  {t('Đường gióng & Vùng in ấn', 'Print Guides & Margins')}
                 </span>
                 {(posterSettings.showCutZone || posterSettings.showSafeZone || posterSettings.showGuides) && (
                   <button
@@ -2544,7 +2569,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                     })}
                     className="text-[10px] text-stone-500 hover:text-rose-600 font-medium cursor-pointer transition"
                   >
-                    Tắt tất cả
+                    {t('Tắt tất cả', 'Hide All')}
                   </button>
                 )}
               </div>
@@ -2564,11 +2589,11 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                       ? 'border-rose-500 bg-rose-50 text-rose-800 font-bold shadow-xs ring-1 ring-rose-400/40'
                       : 'border-stone-200 bg-white hover:bg-stone-100 text-stone-700'
                   }`}
-                  title="Chỉ hiển thị viền đỏ mép xén"
+                  title={t('Chỉ hiển thị viền đỏ mép xén', 'Show red trim/cut line')}
                 >
                   <span className="w-4 h-4 rounded-[3px] border-2 border-rose-500 bg-rose-100/60 flex items-center justify-center text-[8px] font-bold text-rose-600" />
                   <span className="text-xs font-bold">Cut Zone</span>
-                  <span className="text-[9px] text-stone-500 font-normal">Mép xén đỏ</span>
+                  <span className="text-[9px] text-stone-500 font-normal">{t('Mép xén đỏ', 'Trim edge')}</span>
                 </button>
 
                 {/* 2. Safe Zone */}
@@ -2585,11 +2610,11 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                       ? 'border-cyan-500 bg-cyan-50 text-cyan-800 font-bold shadow-xs ring-1 ring-cyan-400/40'
                       : 'border-stone-200 bg-white hover:bg-stone-100 text-stone-700'
                   }`}
-                  title="Chỉ hiển thị 2 khung an toàn Cyan"
+                  title={t('Chỉ hiển thị 2 khung an toàn Cyan', 'Show cyan safe area frames')}
                 >
                   <span className="w-4 h-4 rounded-[3px] border-2 border-cyan-500 bg-cyan-100/60 flex items-center justify-center text-[8px] font-bold text-cyan-600" />
                   <span className="text-xs font-bold">Safe Zone</span>
-                  <span className="text-[9px] text-stone-500 font-normal">Khung Cyan</span>
+                  <span className="text-[9px] text-stone-500 font-normal">{t('Khung Cyan', 'Safe area')}</span>
                 </button>
 
                 {/* 3. Guides */}
@@ -2606,11 +2631,11 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                       ? 'border-sky-500 bg-sky-50 text-sky-800 font-bold shadow-xs ring-1 ring-sky-400/40'
                       : 'border-stone-200 bg-white hover:bg-stone-100 text-stone-700'
                   }`}
-                  title="Chỉ hiển thị đường gióng tâm & rãnh gáy"
+                  title={t('Chỉ hiển thị đường gióng tâm & rãnh gáy', 'Show center & spine guides')}
                 >
                   <span className="w-4 h-4 flex items-center justify-center font-bold text-sky-600 text-sm leading-none">—</span>
                   <span className="text-xs font-bold">Guides</span>
-                  <span className="text-[9px] text-stone-500 font-normal">Đường gióng</span>
+                  <span className="text-[9px] text-stone-500 font-normal">{t('Đường gióng', 'Spine guides')}</span>
                 </button>
               </div>
             </div>
@@ -2618,11 +2643,11 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
             {/* Aspect Ratio Selector */}
             <div className="bg-stone-50 p-3.5 rounded-2xl border border-stone-200/80 space-y-4">
               <span className="text-xs font-bold text-stone-800 uppercase tracking-wider block">
-                Kích thước
+                {t('Kích thước', 'Album Size')}
               </span>
               
               <div className="space-y-2">
-                <span className="text-[10px] font-bold text-stone-500 uppercase tracking-wider block">Layout vuông</span>
+                <span className="text-[10px] font-bold text-stone-500 uppercase tracking-wider block">{t('Layout vuông', 'Square Layout')}</span>
                 <div className="grid grid-cols-2 gap-2">
                   {[
                     { id: '30:15', label: '15x15' },
@@ -2645,7 +2670,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
               </div>
 
               <div className="space-y-2">
-                <span className="text-[10px] font-bold text-stone-500 uppercase tracking-wider block">Layout đứng</span>
+                <span className="text-[10px] font-bold text-stone-500 uppercase tracking-wider block">{t('Layout đứng', 'Portrait Layout')}</span>
                 <div className="grid grid-cols-2 gap-2">
                   {[
                     { id: '30:21', label: '15x21' },
@@ -2669,7 +2694,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
               </div>
 
               <div className="space-y-2">
-                <span className="text-[10px] font-bold text-stone-500 uppercase tracking-wider block">Layout ngang</span>
+                <span className="text-[10px] font-bold text-stone-500 uppercase tracking-wider block">{t('Layout ngang', 'Landscape Layout')}</span>
                 <div className="grid grid-cols-2 gap-2">
                   {[
                     { id: '50:20', label: '25x20' },
@@ -2697,7 +2722,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
             {/* Background Color Presets */}
             <div className="bg-stone-50 p-3.5 rounded-2xl border border-stone-200/80 space-y-2">
               <span className="text-xs font-bold text-stone-800 uppercase tracking-wider block">
-                Màu Nền Phông Cưới
+                {t('Màu Nền Phông Cưới', 'Page Background Color')}
               </span>
               <div className="grid grid-cols-3 gap-2">
                 {BG_PRESETS.map((preset) => (
@@ -2726,17 +2751,17 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
             <div className="bg-stone-50 p-3.5 rounded-2xl border border-stone-200/80 space-y-3">
               <div>
                 <div className="flex justify-between text-xs font-semibold text-stone-700 mb-1.5">
-                  <span>Khoảng Cách Giữa Các Khung</span>
+                  <span>{t('Khoảng Cách Giữa Các Khung', 'Frame Spacing (Gap)')}</span>
                   <span className="text-sky-600 font-bold">{posterSettings.gap}px</span>
                 </div>
 
                 {/* Quick Gap Preset Buttons */}
                 <div className="grid grid-cols-4 gap-1.5 mb-2">
                   {[
-                    { label: 'Siêu khít (3px)', value: 3 },
-                    { label: 'Chuẩn mẫu (6px)', value: 6 },
-                    { label: 'Vừa (10px)', value: 10 },
-                    { label: 'Rộng (16px)', value: 16 },
+                    { label: t('Siêu khít (3px)', 'Tight (3px)'), value: 3 },
+                    { label: t('Chuẩn mẫu (6px)', 'Default (6px)'), value: 6 },
+                    { label: t('Vừa (10px)', 'Medium (10px)'), value: 10 },
+                    { label: t('Rộng (16px)', 'Wide (16px)'), value: 16 },
                   ].map((preset) => (
                     <button
                       key={preset.value}
@@ -2764,7 +2789,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
 
               <div>
                 <div className="flex justify-between text-xs font-semibold text-stone-700 mb-1">
-                  <span>Khoảng Lề Viền Ngoài (Outer Margin)</span>
+                  <span>{t('Khoảng Lề Viền Ngoài (Outer Margin)', 'Outer Page Margin')}</span>
                   <span>{posterSettings.outerMargin}px</span>
                 </div>
                 <input
@@ -2779,7 +2804,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
 
               <div>
                 <div className="flex justify-between text-xs font-semibold text-stone-700 mb-1">
-                  <span>Bo Góc Khung Ảnh</span>
+                  <span>{t('Bo Góc Khung Ảnh', 'Frame Corner Radius')}</span>
                   <span>{posterSettings.cornerRadius}px</span>
                 </div>
                 <input
@@ -2814,16 +2839,16 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                   className="w-4 h-4 text-sky-600 border-stone-300 focus:ring-sky-500 accent-sky-600 cursor-pointer"
                 />
                 <span className="text-xs text-stone-800 font-semibold">
-                  Áp dụng cho tất cả trang
+                  {t('Áp dụng cho tất cả trang', 'Apply to all pages')}
                 </span>
               </label>
               {appliedBgAllNotice ? (
                 <span className="text-[10px] text-emerald-600 font-bold bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 animate-in fade-in duration-150">
-                  ✓ Đã áp dụng
+                  {t('✓ Đã áp dụng', '✓ Applied')}
                 </span>
               ) : applyBgColorToAll ? (
                 <span className="text-[10px] text-sky-600 font-semibold bg-white px-2.5 py-0.5 rounded-full border border-sky-200 animate-in fade-in duration-150">
-                  Đã bật
+                  {t('Đã bật', 'Active')}
                 </span>
               ) : null}
             </div>
@@ -2840,10 +2865,13 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
             <div className="w-16 h-16 bg-sky-100 text-sky-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm">
               <LayoutGrid className="w-8 h-8" />
             </div>
-            <h3 className="font-bold text-stone-800 text-xl mb-2">Đã tải ảnh xong!</h3>
+            <h3 className="font-bold text-stone-800 text-xl mb-2">{t('Đã tải ảnh xong!', 'Upload Complete!')}</h3>
             <p className="text-sm text-stone-600 mb-6">
-              Bạn có muốn tự động rải <span className="font-bold text-sky-600">{lastUploadedCount} ảnh</span> này vào 
-              <span className="font-bold text-sky-600"> {totalEmptySlotsCount} khung hình trống</span> trên Album không?
+              {t('Bạn có muốn tự động rải ', 'Automatically fill ')}
+              <span className="font-bold text-sky-600">{lastUploadedCount} {t('ảnh', 'photos')}</span>
+              {t(' này vào ', ' into ')}
+              <span className="font-bold text-sky-600"> {totalEmptySlotsCount} {t('khung hình trống', 'empty frames')}</span>
+              {t(' trên Album không?', ' across your album?')}
             </p>
             <div className="flex flex-col gap-2">
               <button
@@ -2854,13 +2882,13 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                 }}
                 className="w-full py-3 bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-600 hover:to-indigo-600 text-white rounded-xl shadow-sm hover:shadow-md font-bold transition-all"
               >
-                Đồng ý, rải ảnh ngay!
+                {t('Đồng ý, rải ảnh ngay!', 'Yes, Auto-Fill Now!')}
               </button>
               <button
                 onClick={() => setShowAutoFillModal(false)}
                 className="w-full py-3 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl font-bold transition-all relative overflow-hidden"
               >
-                Không, tôi tự xếp
+                {t('Không, tôi tự xếp', 'No, I will place manually')}
               </button>
             </div>
           </div>
@@ -2879,17 +2907,21 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                 <Trash2 className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-stone-900">Xóa hết ảnh trong thư viện?</h3>
-                <p className="text-xs text-stone-500">Dọn dẹp thư viện để tải bộ ảnh mới</p>
+                <h3 className="text-base font-bold text-stone-900">{t('Xóa hết ảnh trong thư viện?', 'Clear all photos from library?')}</h3>
+                <p className="text-xs text-stone-500">{t('Dọn dẹp thư viện để tải bộ ảnh mới', 'Empty your library to upload a new batch')}</p>
               </div>
             </div>
 
             <div className="text-xs text-stone-600 leading-relaxed bg-stone-50 p-3 rounded-xl border border-stone-200/70 space-y-1">
               <p>
-                Bạn có chắc chắn muốn xóa toàn bộ <strong className="text-rose-600 font-bold">{libraryImages.length} ảnh</strong> trong thư viện không?
+                {t('Bạn có chắc chắn muốn xóa toàn bộ ', 'Are you sure you want to remove all ')}
+                <strong className="text-rose-600 font-bold">{libraryImages.length} {t('ảnh', 'photos')}</strong>
+                {t(' trong thư viện không?', ' from the library?')}
               </p>
               <p className="text-[11px] text-stone-500">
-                Sau khi xóa, bạn có thể bấm nút <strong>Tải ảnh lên</strong> để chọn bộ ảnh mới.
+                {t('Sau khi xóa, bạn có thể bấm nút ', 'After clearing, click ')}
+                <strong>{t('Tải ảnh lên', 'Upload Photos')}</strong>
+                {t(' để chọn bộ ảnh mới.', ' to add new photos.')}
               </p>
             </div>
 
@@ -2901,8 +2933,8 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                 className="mt-0.5 w-4 h-4 rounded text-rose-600 focus:ring-rose-500 border-stone-300 cursor-pointer"
               />
               <div className="text-xs">
-                <span className="font-semibold text-stone-800 block">Làm trống các khung ảnh trong album</span>
-                <span className="text-stone-500 text-[11px] block mt-0.5">Xóa ảnh đã dàn trang để sẵn sàng điền bộ ảnh mới</span>
+                <span className="font-semibold text-stone-800 block">{t('Làm trống các khung ảnh trong album', 'Also clear photo frames on album pages')}</span>
+                <span className="text-stone-500 text-[11px] block mt-0.5">{t('Xóa ảnh đã dàn trang để sẵn sàng điền bộ ảnh mới', 'Remove placed photos so frames are ready for a new set')}</span>
               </div>
             </label>
 
@@ -2913,7 +2945,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                 disabled={isClearing}
                 className="px-4 py-2.5 text-xs font-semibold text-stone-600 hover:text-stone-800 hover:bg-stone-100 rounded-xl transition cursor-pointer"
               >
-                Hủy
+                {t('Hủy', 'Cancel')}
               </button>
               <button
                 type="button"
@@ -2922,7 +2954,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                 className="px-4 py-2.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 active:bg-rose-800 rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>{isClearing ? 'Đang xóa...' : `Xác nhận xóa hết (${libraryImages.length})`}</span>
+                <span>{isClearing ? t('Đang xóa...', 'Clearing...') : `${t('Xác nhận xóa hết', 'Confirm Clear All')} (${libraryImages.length})`}</span>
               </button>
             </div>
           </div>
@@ -2954,24 +2986,36 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
             >
               <div className="flex items-center gap-2 pointer-events-auto bg-black/60 text-white px-3.5 py-1.5 rounded-full text-xs font-medium border border-white/15">
                 <span>
-                  Ảnh {currentIndex >= 0 ? currentIndex + 1 : 1}/{filteredList.length || libraryImages.length}
+                  {t('Ảnh', 'Photo')} {currentIndex >= 0 ? currentIndex + 1 : 1}/{filteredList.length || libraryImages.length}
                 </span>
                 {isUsed && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/90 text-white text-[10px] font-bold">
                     <Check className="w-3 h-3" />
-                    Đã dùng trong album
+                    {t('Đã dùng trong album', 'Used in album')}
                   </span>
                 )}
               </div>
 
-              <button
-                type="button"
-                onClick={() => setPreviewImageId(null)}
-                className="pointer-events-auto p-2 rounded-full bg-black/60 hover:bg-black/80 text-white border border-white/15 transition cursor-pointer"
-                title="Đóng (ESC)"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-2 pointer-events-auto">
+                <button
+                  type="button"
+                  onClick={() => rotateLibraryImage(currentImg.id)}
+                  disabled={currentImg.status === 'processing'}
+                  className="px-3 py-2 rounded-full bg-black/60 hover:bg-black/80 text-white border border-white/15 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+                  title={t('Xoay ảnh 90°', 'Rotate 90°')}
+                >
+                  <RotateCw className={`w-4 h-4 ${currentImg.status === 'processing' ? 'animate-spin' : ''}`} />
+                  <span>{t('Xoay 90°', 'Rotate 90°')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewImageId(null)}
+                  className="p-2 rounded-full bg-black/60 hover:bg-black/80 text-white border border-white/15 transition cursor-pointer"
+                  title={t('Đóng (ESC)', 'Close (ESC)')}
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
 
             {/* Previous Button */}

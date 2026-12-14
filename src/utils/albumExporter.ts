@@ -572,34 +572,63 @@ async function paintSlotNative(ctx: CanvasRenderingContext2D, slot: SlotExportIn
     buildRoundedRectPath(ctx, 0, 0, w, h, radii);
     ctx.clip();
 
-    // Exact CSS object-fit: cover + object-position: posX% posY%
     const natW = img.naturalWidth;
     const natH = img.naturalHeight;
-    const coverScale = Math.max(w / natW, h / natH);
-    const drawW = natW * coverScale;
-    const drawH = natH * coverScale;
-    const drawX = (w - drawW) * (posX / 100);
-    const drawY = (h - drawH) * (posY / 100);
+    const normalizedRot = ((Math.round(rotationDeg) % 360) + 360) % 360;
+    const isQuarterTurn = normalizedRot === 90 || normalizedRot === 270;
 
-    // Exact CSS transform: scale(zoom) rotate(rotationDeg) with transform-origin: posX% posY%
-    const originX = w * (posX / 100);
-    const originY = h * (posY / 100);
-    ctx.translate(originX, originY);
-    if (zoom !== 1) {
-      ctx.scale(zoom, zoom);
-    }
-    if (rotationDeg !== 0) {
-      ctx.rotate((rotationDeg * Math.PI) / 180);
-    }
-    ctx.translate(-originX, -originY);
+    if (isQuarterTurn) {
+      // Swapped box dimensions (h x w) rotated 90°/270° around center fill the (w x h) frame edge-to-edge
+      const rotBoxW = h;
+      const rotBoxH = w;
+      const coverScale = Math.max(rotBoxW / natW, rotBoxH / natH);
+      const drawW = natW * coverScale;
+      const drawH = natH * coverScale;
+      const drawX = (rotBoxW - drawW) * (posX / 100);
+      const drawY = (rotBoxH - drawH) * (posY / 100);
 
-    if (filterCss && filterCss !== 'none' && 'filter' in ctx) {
-      ctx.filter = filterCss;
-    }
+      ctx.translate(w / 2, h / 2);
+      if (zoom !== 1) {
+        ctx.scale(zoom, zoom);
+      }
+      ctx.rotate((normalizedRot * Math.PI) / 180);
+      ctx.translate(-rotBoxW / 2, -rotBoxH / 2);
 
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, drawX, drawY, drawW, drawH);
+      if (filterCss && filterCss !== 'none' && 'filter' in ctx) {
+        ctx.filter = filterCss;
+      }
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, drawX, drawY, drawW, drawH);
+    } else {
+      // Exact CSS object-fit: cover + object-position: posX% posY%
+      const coverScale = Math.max(w / natW, h / natH);
+      const drawW = natW * coverScale;
+      const drawH = natH * coverScale;
+      const drawX = (w - drawW) * (posX / 100);
+      const drawY = (h - drawH) * (posY / 100);
+
+      // Exact CSS transform: scale(zoom) rotate(rotationDeg)
+      const originX = normalizedRot !== 0 ? w / 2 : w * (posX / 100);
+      const originY = normalizedRot !== 0 ? h / 2 : h * (posY / 100);
+      ctx.translate(originX, originY);
+      if (zoom !== 1) {
+        ctx.scale(zoom, zoom);
+      }
+      if (normalizedRot !== 0) {
+        ctx.rotate((normalizedRot * Math.PI) / 180);
+      }
+      ctx.translate(-originX, -originY);
+
+      if (filterCss && filterCss !== 'none' && 'filter' in ctx) {
+        ctx.filter = filterCss;
+      }
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, drawX, drawY, drawW, drawH);
+    }
   } finally {
     ctx.restore();
   }

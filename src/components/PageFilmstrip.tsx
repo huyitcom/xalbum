@@ -3,6 +3,7 @@ import { Plus, Copy, Trash2, ChevronLeft, ChevronRight, LayoutGrid, Type, Sparkl
 import { AlbumPage, TemplateId } from '../types';
 import { TEMPLATES } from '../data/constants';
 import { TemplateThumbnail } from './EditorSidebar';
+import { useLanguage } from '../context/LanguageContext';
 
 interface PageFilmstripProps {
   pages: AlbumPage[];
@@ -31,6 +32,7 @@ export const PageFilmstrip: React.FC<PageFilmstripProps> = ({
   onAutoFill,
   onOpenFlipbook,
 }) => {
+  const { t } = useLanguage();
   const activeThumbRef = React.useRef<HTMLDivElement>(null);
   const scrollContainerRef = React.useRef<HTMLDivElement>(null);
 
@@ -58,7 +60,7 @@ export const PageFilmstrip: React.FC<PageFilmstripProps> = ({
             className="hidden sm:flex items-center gap-1 text-[11px] font-semibold text-sky-600 hover:text-sky-700 bg-sky-50 hover:bg-sky-100 px-2 py-0.5 rounded-md border border-sky-200 transition cursor-pointer"
           >
             <LayoutGrid className="w-3 h-3" />
-            <span>Đổi Layout</span>
+            <span>{t('Đổi Layout', 'Change Layout')}</span>
           </button>
 
           {onOpenAddTextModal && (
@@ -67,7 +69,7 @@ export const PageFilmstrip: React.FC<PageFilmstripProps> = ({
               className="flex items-center gap-1 text-[11px] font-semibold text-rose-700 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-md border border-rose-200 transition cursor-pointer shadow-2xs"
             >
               <Type className="w-3.5 h-3.5" />
-              <span>Thêm Chữ</span>
+              <span>{t('Thêm Chữ', 'Add Text')}</span>
             </button>
           )}
 
@@ -77,7 +79,7 @@ export const PageFilmstrip: React.FC<PageFilmstripProps> = ({
               className="flex items-center gap-1 text-[11px] font-semibold text-violet-700 hover:text-violet-800 bg-violet-50 hover:bg-violet-100 px-2.5 py-1 rounded-md border border-violet-200 transition cursor-pointer shadow-2xs ml-1 whitespace-nowrap shrink-0"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Rải hình tự động</span>
+              <span>{t('Rải hình tự động', 'Auto Fill')}</span>
             </button>
           )}
 
@@ -86,10 +88,10 @@ export const PageFilmstrip: React.FC<PageFilmstripProps> = ({
               type="button"
               onClick={onOpenFlipbook}
               className="flex items-center gap-1 text-[11px] font-semibold text-amber-800 hover:text-amber-900 bg-amber-50 hover:bg-amber-100 px-2.5 py-1 rounded-md border border-amber-200 transition cursor-pointer shadow-2xs ml-1 whitespace-nowrap shrink-0"
-              title="Xem trước quyển album ở chế độ lật trang 3D"
+              title={t('Xem trước quyển album ở chế độ lật trang 3D', 'Preview album in 3D flipbook mode')}
             >
               <BookOpen className="w-3.5 h-3.5 text-amber-600" />
-              <span>Xem lật trang</span>
+              <span>{t('Xem lật trang', 'Flipbook View')}</span>
             </button>
           )}
         </div>
@@ -100,13 +102,13 @@ export const PageFilmstrip: React.FC<PageFilmstripProps> = ({
             onClick={() => onSelectPage(Math.max(0, activePageIndex - 1))}
             disabled={activePageIndex === 0}
             className="p-1.5 text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-lg disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer"
-            title="Trang trước"
+            title={t('Trang trước', 'Previous page')}
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
           <span className="text-[11px] font-semibold text-stone-700 px-1 font-mono">
             {pages[activePageIndex]?.templateId?.startsWith('cover-')
-              ? 'Bìa Album'
+              ? t('Bìa Album', 'Album Cover')
               : Boolean(pages[0]?.templateId?.startsWith('cover-'))
               ? `${(activePageIndex - 1) * 2 + 1}-${(activePageIndex - 1) * 2 + 2}`
               : `${activePageIndex * 2 + 1}-${activePageIndex * 2 + 2}`}
@@ -115,7 +117,7 @@ export const PageFilmstrip: React.FC<PageFilmstripProps> = ({
             onClick={() => onSelectPage(Math.min(pages.length - 1, activePageIndex + 1))}
             disabled={activePageIndex === pages.length - 1}
             className="p-1.5 text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-lg disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer"
-            title="Trang sau"
+            title={t('Trang sau', 'Next page')}
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -126,10 +128,10 @@ export const PageFilmstrip: React.FC<PageFilmstripProps> = ({
           <button
             onClick={() => onDuplicatePage(activePageIndex)}
             className="flex items-center gap-1 text-[11px] font-medium text-stone-600 hover:text-sky-700 hover:bg-sky-50 px-2 py-1 rounded-lg border border-transparent hover:border-sky-200 transition cursor-pointer"
-            title="Nhân bản trang này"
+            title={t('Nhân bản trang này', 'Duplicate this spread')}
           >
             <Copy className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Nhân bản</span>
+            <span className="hidden md:inline">{t('Nhân bản', 'Duplicate')}</span>
           </button>
 
           {/* Delete Page */}
@@ -137,10 +139,10 @@ export const PageFilmstrip: React.FC<PageFilmstripProps> = ({
             onClick={() => onDeletePage(activePageIndex)}
             disabled={pages.length <= 1}
             className="flex items-center gap-1 text-[11px] font-medium text-stone-600 hover:text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg border border-transparent hover:border-rose-200 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer"
-            title="Xóa trang này"
+            title={t('Xóa trang này', 'Delete this spread')}
           >
             <Trash2 className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Xóa</span>
+            <span className="hidden md:inline">{t('Xóa', 'Delete')}</span>
           </button>
         </div>
       </div>
@@ -180,13 +182,13 @@ export const PageFilmstrip: React.FC<PageFilmstripProps> = ({
                   page.templateId?.startsWith('cover-') ? 'bg-amber-600' : 'bg-stone-900/80'
                 }`}>
                   {page.templateId?.startsWith('cover-')
-                    ? 'Bìa'
+                    ? t('Bìa', 'Cover')
                     : `P.${pages.slice(0, index).filter((p) => !p.templateId?.startsWith('cover-')).length * 2 + 1}-${pages.slice(0, index).filter((p) => !p.templateId?.startsWith('cover-')).length * 2 + 2}`}
                 </div>
 
                 {/* Photo Count Tag */}
                 <div className="absolute bottom-1 right-1 bg-white/90 text-stone-700 text-[8px] font-semibold px-1 py-0.2 rounded border border-stone-200">
-                  {template?.slotCount || 3} ảnh
+                  {template?.slotCount || 3} {t('ảnh', 'photos')}
                 </div>
               </div>
 
@@ -198,8 +200,8 @@ export const PageFilmstrip: React.FC<PageFilmstripProps> = ({
                   }`}
                 >
                   {page.templateId?.startsWith('cover-')
-                    ? 'Bìa Album'
-                    : `Trang ${pages.slice(0, index).filter((p) => !p.templateId?.startsWith('cover-')).length * 2 + 1}-${pages.slice(0, index).filter((p) => !p.templateId?.startsWith('cover-')).length * 2 + 2}`}
+                    ? t('Bìa Album', 'Album Cover')
+                    : `${t('Trang', 'Page')} ${pages.slice(0, index).filter((p) => !p.templateId?.startsWith('cover-')).length * 2 + 1}-${pages.slice(0, index).filter((p) => !p.templateId?.startsWith('cover-')).length * 2 + 2}`}
                 </span>
 
                 {/* Mini Reorder controls on hover */}
@@ -210,7 +212,7 @@ export const PageFilmstrip: React.FC<PageFilmstripProps> = ({
                         e.stopPropagation();
                         onMovePage(index, index - 1);
                       }}
-                      title="Chuyển sang trái"
+                      title={t('Chuyển sang trái', 'Move left')}
                       className="p-0.5 text-stone-500 hover:text-stone-900 rounded hover:bg-stone-200"
                     >
                       <ChevronLeft className="w-3 h-3" />
@@ -222,7 +224,7 @@ export const PageFilmstrip: React.FC<PageFilmstripProps> = ({
                         e.stopPropagation();
                         onMovePage(index, index + 1);
                       }}
-                      title="Chuyển sang phải"
+                      title={t('Chuyển sang phải', 'Move right')}
                       className="p-0.5 text-stone-500 hover:text-stone-900 rounded hover:bg-stone-200"
                     >
                       <ChevronRight className="w-3 h-3" />
@@ -243,7 +245,7 @@ export const PageFilmstrip: React.FC<PageFilmstripProps> = ({
             <div className="w-7 h-7 rounded-full bg-stone-200 group-hover:bg-sky-100 flex items-center justify-center mb-1 transition">
               <Plus className="w-4 h-4 text-stone-600 group-hover:text-sky-600" />
             </div>
-            <span className="text-[10px] font-bold">Thêm Trang</span>
+            <span className="text-[10px] font-bold">{t('Thêm Trang', 'Add Spread')}</span>
           </button>
         </div>
       </div>

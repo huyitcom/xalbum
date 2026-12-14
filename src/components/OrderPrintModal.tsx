@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { TextConfig, PosterSettings, AlbumPage } from '../types';
 import confetti from 'canvas-confetti';
+import { useLanguage } from '../context/LanguageContext';
 
 export interface GatePhotoMaterial {
   id: string;
@@ -85,6 +86,7 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
   onGetDesignDataUrl,
   onUploadAllPages,
 }) => {
+  const { t } = useLanguage();
   const [selectedMaterialId, setSelectedMaterialId] = useState<string>('ruot-day-sieu-sac-net');
   const [customerName, setCustomerName] = useState<string>('');
   const [customerPhone, setCustomerPhone] = useState<string>('');
@@ -289,13 +291,13 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
               <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <h2 className="text-base sm:text-lg font-bold leading-tight">
-              Đặt hàng
+              {t('Đặt hàng', 'Order Print')}
             </h2>
           </div>
           <button
             onClick={onClose}
             className="p-1.5 sm:p-2 text-white/80 hover:text-white hover:bg-white/20 rounded-xl transition cursor-pointer"
-            aria-label="Đóng"
+            aria-label={t('Đóng', 'Close')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -307,8 +309,8 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
             <>
               {/* Current Design Quick Summary */}
               <div className="bg-sky-50/70 border border-sky-200/80 rounded-2xl px-4 py-3 flex items-center gap-2 text-sm sm:text-base">
-                <span className="text-stone-600 font-medium">Kích thước album:</span>
-                <span className="font-bold text-sky-700">{currentSize} cm ({totalPageCount} trang)</span>
+                <span className="text-stone-600 font-medium">{t('Kích thước album:', 'Album size:')}</span>
+                <span className="font-bold text-sky-700">{currentSize} cm ({totalPageCount} {t('trang', 'pages')})</span>
               </div>
 
               {/* Step 1: Choose Gate Photo Material */}
@@ -316,7 +318,7 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-sm sm:text-base font-bold text-stone-900 flex items-center gap-2">
                     <span className="w-6 h-6 rounded-full bg-sky-600 text-white text-xs flex items-center justify-center font-semibold">1</span>
-                    Chọn Chất Liệu In Album Photobook
+                    {t('Chọn Chất Liệu In Album Photobook', 'Choose Photobook Print Material')}
                   </h3>
                   <a
                     href="https://www.photobookvietnam.net"
@@ -324,7 +326,7 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
                     rel="noopener noreferrer"
                     className="text-xs text-sky-600 hover:text-sky-700 flex items-center gap-1 font-medium hover:underline"
                   >
-                    <span>Xem chi tiết chất liệu tại website</span>
+                    <span>{t('Xem chi tiết chất liệu tại website', 'View material details on website')}</span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
@@ -383,9 +385,9 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
 
                           <div className="mt-1.5 sm:mt-2.5 pt-1.5 sm:pt-2 border-t border-stone-100 flex items-center justify-between">
                             <span className={`text-[10px] sm:text-[11px] font-medium ${isSelected ? 'text-sky-600 font-bold' : 'text-stone-400 group-hover:text-stone-600'}`}>
-                              {isSelected ? '✓ Đã chọn' : 'Bấm để chọn'}
+                              {isSelected ? t('✓ Đã chọn', '✓ Selected') : t('Bấm để chọn', 'Click to select')}
                             </span>
-                            <span className="text-[9px] sm:text-[10px] text-stone-400">Ép gỗ cao cấp</span>
+                            <span className="text-[9px] sm:text-[10px] text-stone-400">{t('Ép gỗ cao cấp', 'Premium finish')}</span>
                           </div>
                         </div>
                       </div>
@@ -398,7 +400,7 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
               <div className="border-t border-stone-200 pt-5">
                 <h3 className="text-sm sm:text-base font-bold text-stone-900 flex items-center gap-2 mb-3">
                   <span className="w-6 h-6 rounded-full bg-sky-600 text-white text-xs flex items-center justify-center font-semibold">2</span>
-                  Thông tin nhận hàng
+                  {t('Thông tin nhận hàng', 'Delivery & Contact Details')}
                 </h3>
 
                 <form onSubmit={handleSendOrder} className="space-y-3">
@@ -406,11 +408,11 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1 flex items-center gap-1">
                         <User className="w-3.5 h-3.5 text-stone-400" />
-                        Họ & Tên Người Đặt
+                        {t('Họ & Tên Người Đặt', 'Full Name')}
                       </label>
                       <input
                         type="text"
-                        placeholder="Ví dụ: Nguyễn Văn A"
+                        placeholder={t('Ví dụ: Nguyễn Văn A', 'e.g. Alex Nguyen')}
                         value={customerName}
                         onChange={(e) => setCustomerName(e.target.value)}
                         className="w-full px-3 py-2 text-xs border border-stone-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none bg-white"
@@ -420,12 +422,12 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1 flex items-center gap-1">
                         <Phone className="w-3.5 h-3.5 text-stone-400" />
-                        Số Điện Thoại / Zalo <span className="text-rose-500">*</span>
+                        {t('Số Điện Thoại / Zalo', 'Phone / Zalo')} <span className="text-rose-500">*</span>
                       </label>
                       <input
                         type="tel"
                         required
-                        placeholder="Ví dụ: 0938023079"
+                        placeholder={t('Ví dụ: 0938023079', 'e.g. 0938023079')}
                         value={customerPhone}
                         onChange={(e) => setCustomerPhone(e.target.value)}
                         className="w-full px-3 py-2 text-xs border border-stone-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none bg-white font-medium"
@@ -435,11 +437,11 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1 flex items-center gap-1">
                         <Mail className="w-3.5 h-3.5 text-stone-400" />
-                        Email (Tùy chọn)
+                        {t('Email (Tùy chọn)', 'Email (Optional)')}
                       </label>
                       <input
                         type="email"
-                        placeholder="Để nhận bản sao đơn in"
+                        placeholder={t('Để nhận bản sao đơn in', 'Receive order confirmation copy')}
                         value={customerEmail}
                         onChange={(e) => setCustomerEmail(e.target.value)}
                         className="w-full px-3 py-2 text-xs border border-stone-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none bg-white"
@@ -451,11 +453,11 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1 flex items-center gap-1">
                         <MapPin className="w-3.5 h-3.5 text-stone-400" />
-                        Địa Chỉ Giao Hàng (Tỉnh / Thành phố)
+                        {t('Địa Chỉ Giao Hàng (Tỉnh / Thành phố)', 'Shipping Address')}
                       </label>
                       <input
                         type="text"
-                        placeholder="Ví dụ: Quận 1, TP. Hồ Chí Minh"
+                        placeholder={t('Ví dụ: Quận 1, TP. Hồ Chí Minh', 'e.g. District 1, Ho Chi Minh City')}
                         value={customerAddress}
                         onChange={(e) => setCustomerAddress(e.target.value)}
                         className="w-full px-3 py-2 text-xs border border-stone-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none bg-white"
@@ -465,11 +467,11 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1 flex items-center gap-1">
                         <Calendar className="w-3.5 h-3.5 text-stone-400" />
-                        Ghi Chú Ngày Cưới / Yêu Cầu Đặc Biệt
+                        {t('Ghi Chú Ngày Cưới / Yêu Cầu Đặc Biệt', 'Notes / Special Requests')}
                       </label>
                       <input
                         type="text"
-                        placeholder="Ví dụ: Cần gấp trước ngày 20 tới..."
+                        placeholder={t('Ví dụ: Cần gấp trước ngày 20 tới...', 'e.g. Needed before the 20th...')}
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
                         className="w-full px-3 py-2 text-xs border border-stone-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none bg-white"
@@ -542,7 +544,7 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
                         className="text-xs text-stone-500 cursor-pointer hover:text-stone-700 transition"
                         onClick={() => setIsAdminMode(true)}
                       >
-                        Chúng tôi sẽ kiểm tra file và liên lạc lại với bạn trong vòng 24h
+                        {t('Chúng tôi sẽ kiểm tra file và liên lạc lại với bạn trong vòng 24h', 'We will review your files and contact you within 24 hours')}
                       </div>
                     )}
 
@@ -553,7 +555,7 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
                         disabled={isSubmitting}
                         className="px-4 py-2.5 rounded-xl border border-stone-200 text-stone-600 hover:bg-stone-100 text-xs font-semibold transition disabled:opacity-50"
                       >
-                        Đóng
+                        {t('Đóng', 'Close')}
                       </button>
 
                       <button
@@ -564,12 +566,12 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
                         {isSubmitting ? (
                           <>
                             <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                            <span>Đang Xử Lý ({submitProgressPercent}%)...</span>
+                            <span>{t('Đang Xử Lý', 'Processing')} ({submitProgressPercent}%)...</span>
                           </>
                         ) : (
                           <>
                             <Send className="w-4 h-4" />
-                            <span>Đặt hàng ngay</span>
+                            <span>{t('Đặt hàng ngay', 'Submit Order')}</span>
                           </>
                         )}
                       </button>
@@ -579,7 +581,7 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
                   {isSubmitting && (
                     <div className="mt-3 p-3 bg-sky-50 border border-sky-200 rounded-xl space-y-2">
                       <div className="flex justify-between text-xs font-semibold text-sky-800">
-                        <span>{submitProgressMsg || 'Đang tiến hành xử lý dự án...'}</span>
+                        <span>{submitProgressMsg || t('Đang tiến hành xử lý dự án...', 'Processing your album project...')}</span>
                         <span>{submitProgressPercent}%</span>
                       </div>
                       <div className="w-full bg-sky-200 h-2 rounded-full overflow-hidden">
@@ -589,7 +591,10 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
                         />
                       </div>
                       <p className="text-[11px] text-sky-700">
-                        ⚡ Toàn bộ các trang album đang được xuất độ nét cao 300 DPI và lưu trữ trực tiếp vào hệ thống máy chủ Photobook Vietnam.
+                        {t(
+                          '⚡ Toàn bộ các trang album đang được xuất độ nét cao 300 DPI và lưu trữ trực tiếp vào hệ thống máy chủ Photobook Vietnam.',
+                          '⚡ Exporting all album pages at 300 DPI print resolution and uploading securely to Photobook Vietnam.'
+                        )}
                       </p>
                     </div>
                   )}
@@ -605,44 +610,49 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
 
               <div>
                 <h3 className="text-xl font-bold font-serif text-stone-900">
-                  Đã Ghi Nhận Yêu Cầu Đặt Hàng Thành Công!
+                  {t('Đã Ghi Nhận Yêu Cầu Đặt Hàng Thành Công!', 'Print Order Submitted Successfully!')}
                 </h3>
                 <p className="text-xs sm:text-sm text-stone-600 mt-1.5 max-w-lg mx-auto">
-                  Photobook Vietnam đã nhận đầy đủ thông tin thiết kế và {totalPageCount} trang album chuẩn in 300 DPI của bạn. Đội ngũ kỹ thuật sẽ liên hệ qua SĐT / Zalo <span className="font-semibold text-stone-900">{customerPhone}</span> để kiểm tra file in, gửi bản duyệt mẫu và xác nhận đơn hàng.
+                  {t(
+                    `Photobook Vietnam đã nhận đầy đủ thông tin thiết kế và ${totalPageCount} trang album chuẩn in 300 DPI của bạn. Đội ngũ kỹ thuật sẽ liên hệ qua SĐT / Zalo `,
+                    `Photobook Vietnam has received your order and ${totalPageCount} print-ready 300 DPI album pages. Our team will reach out via Phone / Zalo `
+                  )}
+                  <span className="font-semibold text-stone-900">{customerPhone}</span>
+                  {t(' để kiểm tra file in, gửi bản duyệt mẫu và xác nhận đơn hàng.', ' to verify your print files and confirm delivery.')}
                 </p>
               </div>
 
               {/* Order Summary Box */}
               <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4 max-w-lg mx-auto text-left text-xs space-y-2">
                 <div className="font-bold text-stone-800 border-b border-stone-200 pb-2 flex justify-between">
-                  <span>Tóm Tắt Đơn Đặt In Album</span>
-                  <span className="text-sky-700 font-bold">{totalPageCount} trang thiết kế</span>
+                  <span>{t('Tóm Tắt Đơn Đặt In Album', 'Order Summary')}</span>
+                  <span className="text-sky-700 font-bold">{totalPageCount} {t('trang thiết kế', 'designed pages')}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-stone-500">Khách hàng:</span>
-                  <span className="font-semibold text-stone-800">{customerName || 'Khách hàng'} - {customerPhone}</span>
+                  <span className="text-stone-500">{t('Khách hàng:', 'Customer:')}</span>
+                  <span className="font-semibold text-stone-800">{customerName || t('Khách hàng', 'Customer')} - {customerPhone}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-stone-500">Dâu Rể:</span>
+                  <span className="text-stone-500">{t('Dâu Rể:', 'Couple:')}</span>
                   <span className="font-semibold text-stone-800">{textConfig.groomName} & {textConfig.brideName}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-stone-500">Kích thước Album:</span>
-                  <span className="font-semibold text-stone-800">{currentSize} ({totalPageCount} trang)</span>
+                  <span className="text-stone-500">{t('Kích thước Album:', 'Album Size:')}</span>
+                  <span className="font-semibold text-stone-800">{currentSize} ({totalPageCount} {t('trang', 'pages')})</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-stone-500">Chất liệu đã chọn:</span>
+                  <span className="text-stone-500">{t('Chất liệu đã chọn:', 'Material:')}</span>
                   <span className="font-semibold text-sky-700">{currentMaterial.name}</span>
                 </div>
                 {customerAddress && (
                   <div className="flex justify-between">
-                    <span className="text-stone-500">Địa chỉ giao:</span>
+                    <span className="text-stone-500">{t('Địa chỉ giao:', 'Shipping Address:')}</span>
                     <span className="font-semibold text-stone-800">{customerAddress}</span>
                   </div>
                 )}
                 {savedFolderRef && (
                   <div className="pt-2 border-t border-stone-200 text-[11px] text-stone-500">
-                    📂 <b>Mã thư mục lưu file:</b> <code className="text-sky-700">{savedFolderRef}</code>
+                    📂 <b>{t('Mã thư mục lưu file:', 'Order folder ID:')}</b> <code className="text-sky-700">{savedFolderRef}</code>
                   </div>
                 )}
               </div>
@@ -654,19 +664,19 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
                   className="w-full sm:w-auto flex items-center justify-center gap-2 bg-[#0068FF] hover:bg-[#0055d4] text-white text-xs sm:text-sm font-semibold px-6 py-2.5 rounded-xl shadow-md transition"
                 >
                   <MessageCircle className="w-4 h-4" />
-                  <span>Mở Chat Zalo Với Photobook Vietnam</span>
+                  <span>{t('Mở Chat Zalo Với Photobook Vietnam', 'Chat on Zalo with Photobook Vietnam')}</span>
                 </button>
 
                 <button
                   onClick={onClose}
                   className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-stone-200 text-stone-700 hover:bg-stone-100 text-xs sm:text-sm font-semibold transition"
                 >
-                  Đóng Cửa Sổ
+                  {t('Đóng Cửa Sổ', 'Close Window')}
                 </button>
               </div>
 
               <div className="text-[11px] text-stone-400 pt-3">
-                Hotline hỗ trợ nhanh: <a href="tel:0938023079" className="text-sky-600 font-semibold underline">0938.023.079</a> | Website: <a href="https://www.photobookvietnam.net" target="_blank" rel="noreferrer" className="text-sky-600 underline">photobookvietnam.net</a>
+                {t('Hotline hỗ trợ nhanh:', 'Support Hotline:')} <a href="tel:0938023079" className="text-sky-600 font-semibold underline">0938.023.079</a> | Website: <a href="https://www.photobookvietnam.net" target="_blank" rel="noreferrer" className="text-sky-600 underline">photobookvietnam.net</a>
               </div>
             </div>
           )}

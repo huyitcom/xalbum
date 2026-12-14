@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Loader2, Sparkles, AlertCircle, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -16,6 +17,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   promptMessage,
 }) => {
   const { signInWithGoogle } = useAuth();
+  const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -87,9 +89,9 @@ export const LoginModal: React.FC<LoginModalProps> = ({
             </div>
             <div>
               <h3 className="text-base font-bold text-stone-900 leading-tight">
-                Đăng nhập tài khoản
+                {t('Đăng nhập tài khoản', 'Sign In')}
               </h3>
-              <p className="text-[11px] text-stone-500">Hệ thống phân quyền VIP photobook</p>
+              <p className="text-[11px] text-stone-500">{t('Hệ thống phân quyền VIP photobook', 'Photobook VIP Account Access')}</p>
             </div>
           </div>
           <button
@@ -117,7 +119,10 @@ export const LoginModal: React.FC<LoginModalProps> = ({
               VIP
             </div>
             <p className="text-xs text-stone-600 leading-snug">
-              Tài khoản VIP được quyền tải toàn bộ file in ấn chất lượng cao (300 DPI) và sao lưu không giới hạn.
+              {t(
+                'Tài khoản VIP được quyền tải toàn bộ file in ấn chất lượng cao (300 DPI) và sao lưu không giới hạn.',
+                'VIP accounts can export full high-resolution print files (300 DPI) with unlimited backups.'
+              )}
             </p>
           </div>
         )}
@@ -166,7 +171,9 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
           <div className="flex flex-col gap-3">
             <p className="text-xs text-stone-600 text-center leading-relaxed">
-              Đăng nhập bằng tài khoản <strong>Gmail</strong> đã được cấp quyền VIP để tự động kích hoạt quyền tải file thiết kế.
+              {t('Đăng nhập bằng tài khoản ', 'Sign in with your ')}
+              <strong>Gmail</strong>
+              {t(' đã được cấp quyền VIP để tự động kích hoạt quyền tải file thiết kế.', ' account to activate VIP export and cloud features.')}
             </p>
 
             {/* Google Sign-In Button */}
@@ -179,7 +186,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
               {loading ? (
                 <>
                   <Loader2 className="w-5 h-5 animate-spin text-sky-600" />
-                  <span>Đang kết nối Google...</span>
+                  <span>{t('Đang kết nối Google...', 'Connecting to Google...')}</span>
                 </>
               ) : (
                 <>
@@ -201,14 +208,17 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                       d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
                     />
                   </svg>
-                  <span>Đăng nhập bằng Gmail (Google)</span>
+                  <span>{t('Đăng nhập bằng Gmail (Google)', 'Sign in with Google')}</span>
                 </>
               )}
             </button>
           </div>
 
           <p className="text-[11px] text-stone-400 text-center leading-normal pt-1">
-            Hệ thống đối soát trực tiếp từ cơ sở dữ liệu đã phân quyền của dự án.
+            {t(
+              'Hệ thống đối soát trực tiếp từ cơ sở dữ liệu đã phân quyền của dự án.',
+              'Verified directly against the project account permissions database.'
+            )}
           </p>
         </div>
       </div>

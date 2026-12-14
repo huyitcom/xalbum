@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { AlbumPage } from '../types';
 import { PosterCanvas, getPosterBaseDimensions } from './PosterCanvas';
+import { useLanguage } from '../context/LanguageContext';
 
 interface AlbumFlipbookModalProps {
   isOpen: boolean;
@@ -207,6 +208,7 @@ export const AlbumFlipbookModal: React.FC<AlbumFlipbookModalProps> = ({
   onJumpToEditPage,
   onOpenShareModal,
 }) => {
+  const { t, lang } = useLanguage();
   // Separate inner spreads and cover spread while retaining original editor indexes
   const { innerEntries, coverEntry } = useMemo<{
     innerEntries: { page: AlbumPage; originalIndex: number }[];
@@ -231,12 +233,16 @@ export const AlbumFlipbookModal: React.FC<AlbumFlipbookModalProps> = ({
   const { leaves, spreads, staticLeftBase, staticRightBase } = useMemo(() => {
     const builtLeaves: BookLeaf[] = [];
     const builtSpreads: SpreadInfo[] = [];
+    const frontCoverText = lang === 'en' ? 'Front Cover' : 'Bìa trước';
+    const backCoverText = lang === 'en' ? 'Back Cover' : 'Bìa sau';
+    const pageWord = lang === 'en' ? 'Page' : 'Trang';
+    const pagesWord = lang === 'en' ? 'Pages' : 'Trang';
 
     if (hasCover && coverEntry) {
       // State 0: Closed Front Cover
       builtSpreads.push({
-        label: 'Bìa trước',
-        shortLabel: 'Bìa trước',
+        label: frontCoverText,
+        shortLabel: frontCoverText,
         editPageIndex: coverEntry.originalIndex,
         isCoverFront: true,
       });
@@ -249,20 +255,20 @@ export const AlbumFlipbookModal: React.FC<AlbumFlipbookModalProps> = ({
             page: coverEntry.page,
             originalIndex: coverEntry.originalIndex,
             side: 'cover-front',
-            label: 'Bìa trước',
+            label: frontCoverText,
           },
           back: {
             page: innerEntries[0].page,
             originalIndex: innerEntries[0].originalIndex,
             side: 'left',
-            label: 'Trang 1',
+            label: `${pageWord} 1`,
           },
         });
 
         // Inner leaves connecting right of spread k-1 to left of spread k
         for (let k = 1; k < innerEntries.length; k++) {
           builtSpreads.push({
-            label: `Trang ${(k - 1) * 2 + 1} – ${k * 2}`,
+            label: `${pagesWord} ${(k - 1) * 2 + 1} – ${k * 2}`,
             shortLabel: `${(k - 1) * 2 + 1}-${k * 2}`,
             editPageIndex: innerEntries[k - 1].originalIndex,
           });
@@ -272,13 +278,13 @@ export const AlbumFlipbookModal: React.FC<AlbumFlipbookModalProps> = ({
               page: innerEntries[k - 1].page,
               originalIndex: innerEntries[k - 1].originalIndex,
               side: 'right',
-              label: `Trang ${k * 2}`,
+              label: `${pageWord} ${k * 2}`,
             },
             back: {
               page: innerEntries[k].page,
               originalIndex: innerEntries[k].originalIndex,
               side: 'left',
-              label: `Trang ${k * 2 + 1}`,
+              label: `${pageWord} ${k * 2 + 1}`,
             },
           });
         }
@@ -286,7 +292,7 @@ export const AlbumFlipbookModal: React.FC<AlbumFlipbookModalProps> = ({
         // Last inner spread state
         const lastIdx = innerEntries.length - 1;
         builtSpreads.push({
-          label: `Trang ${lastIdx * 2 + 1} – ${lastIdx * 2 + 2}`,
+          label: `${pagesWord} ${lastIdx * 2 + 1} – ${lastIdx * 2 + 2}`,
           shortLabel: `${lastIdx * 2 + 1}-${lastIdx * 2 + 2}`,
           editPageIndex: innerEntries[lastIdx].originalIndex,
         });
@@ -298,13 +304,13 @@ export const AlbumFlipbookModal: React.FC<AlbumFlipbookModalProps> = ({
             page: innerEntries[lastIdx].page,
             originalIndex: innerEntries[lastIdx].originalIndex,
             side: 'right',
-            label: `Trang ${lastIdx * 2 + 2}`,
+            label: `${pageWord} ${lastIdx * 2 + 2}`,
           },
           back: {
             page: coverEntry.page,
             originalIndex: coverEntry.originalIndex,
             side: 'cover-back',
-            label: 'Bìa sau',
+            label: backCoverText,
           },
         });
       } else {
@@ -315,21 +321,21 @@ export const AlbumFlipbookModal: React.FC<AlbumFlipbookModalProps> = ({
             page: coverEntry.page,
             originalIndex: coverEntry.originalIndex,
             side: 'cover-front',
-            label: 'Bìa trước',
+            label: frontCoverText,
           },
           back: {
             page: coverEntry.page,
             originalIndex: coverEntry.originalIndex,
             side: 'cover-back',
-            label: 'Bìa sau',
+            label: backCoverText,
           },
         });
       }
 
       // Final State: Closed Back Cover
       builtSpreads.push({
-        label: 'Bìa sau',
-        shortLabel: 'Bìa sau',
+        label: backCoverText,
+        shortLabel: backCoverText,
         editPageIndex: coverEntry.originalIndex,
         isCoverBack: true,
       });
@@ -355,7 +361,7 @@ export const AlbumFlipbookModal: React.FC<AlbumFlipbookModalProps> = ({
 
     for (let k = 0; k < count; k++) {
       builtSpreads.push({
-        label: `Trang ${k * 2 + 1} – ${k * 2 + 2}`,
+        label: `${pagesWord} ${k * 2 + 1} – ${k * 2 + 2}`,
         shortLabel: `${k * 2 + 1}-${k * 2 + 2}`,
         editPageIndex: innerEntries[k].originalIndex,
       });
@@ -368,13 +374,13 @@ export const AlbumFlipbookModal: React.FC<AlbumFlipbookModalProps> = ({
           page: innerEntries[k].page,
           originalIndex: innerEntries[k].originalIndex,
           side: 'right',
-          label: `Trang ${k * 2 + 2}`,
+          label: `${pageWord} ${k * 2 + 2}`,
         },
         back: {
           page: innerEntries[k + 1].page,
           originalIndex: innerEntries[k + 1].originalIndex,
           side: 'left',
-          label: `Trang ${(k + 1) * 2 + 1}`,
+          label: `${pageWord} ${(k + 1) * 2 + 1}`,
         },
       });
     }
@@ -386,16 +392,16 @@ export const AlbumFlipbookModal: React.FC<AlbumFlipbookModalProps> = ({
         page: innerEntries[0].page,
         originalIndex: innerEntries[0].originalIndex,
         side: 'left' as FaceType,
-        label: 'Trang 1',
+        label: `${pageWord} 1`,
       },
       staticRightBase: {
         page: innerEntries[count - 1].page,
         originalIndex: innerEntries[count - 1].originalIndex,
         side: 'right' as FaceType,
-        label: `Trang ${count * 2}`,
+        label: `${pageWord} ${count * 2}`,
       },
     };
-  }, [hasCover, coverEntry, innerEntries]);
+  }, [hasCover, coverEntry, innerEntries, lang]);
 
   const maxStep = Math.max(0, spreads.length - 1);
   const [flippedCount, setFlippedCount] = useState(0);
@@ -609,7 +615,7 @@ export const AlbumFlipbookModal: React.FC<AlbumFlipbookModalProps> = ({
       }}
       role="dialog"
       aria-modal="true"
-      aria-label="Chế độ xem lật trang album"
+      aria-label={t('Chế độ xem lật trang album', 'Album Flipbook Preview')}
     >
       {/* Top Bar: Clean Editorial Header */}
       <header className="shrink-0 h-14 px-4 sm:px-6 flex items-center justify-between gap-4 border-b border-white/10 bg-black/25 backdrop-blur-sm text-stone-100">
@@ -617,7 +623,7 @@ export const AlbumFlipbookModal: React.FC<AlbumFlipbookModalProps> = ({
         <div className="flex items-center gap-3 min-w-0">
           <BookOpen className="w-4 h-4 text-amber-400 shrink-0" />
           <h2 className="text-sm font-semibold tracking-tight text-white truncate">
-            {projectName || 'Album Cưới'}
+            {projectName || t('Album Cưới', 'Wedding Album')}
           </h2>
           <span className="hidden sm:inline text-stone-500" aria-hidden="true">
             ·
@@ -629,7 +635,7 @@ export const AlbumFlipbookModal: React.FC<AlbumFlipbookModalProps> = ({
             ·
           </span>
           <span className="hidden md:inline text-xs text-stone-400 whitespace-nowrap tabular-nums">
-            {innerEntries.length * 2} trang ruột
+            {innerEntries.length * 2} {t('trang ruột', 'inner pages')}
           </span>
         </div>
 
@@ -649,10 +655,10 @@ export const AlbumFlipbookModal: React.FC<AlbumFlipbookModalProps> = ({
                 ? 'bg-amber-500 text-stone-950 hover:bg-amber-400'
                 : 'bg-white/10 text-stone-100 hover:bg-white/15 border border-white/10'
             }`}
-            title={isAutoPlaying ? 'Tạm dừng tự động lật' : 'Tự động lật từng trang album'}
+            title={isAutoPlaying ? t('Tạm dừng tự động lật', 'Pause auto-flip') : t('Tự động lật từng trang album', 'Auto-flip through album')}
           >
             {isAutoPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-            <span className="hidden sm:inline">{isAutoPlaying ? 'Dừng lật' : 'Tự động lật'}</span>
+            <span className="hidden sm:inline">{isAutoPlaying ? t('Dừng lật', 'Pause') : t('Tự động lật', 'Auto Flip')}</span>
           </button>
 
           {/* Share Public Flipbook Link */}
@@ -664,10 +670,10 @@ export const AlbumFlipbookModal: React.FC<AlbumFlipbookModalProps> = ({
                 onOpenShareModal();
               }}
               className="h-9 px-3 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-stone-950 flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-amber-300"
-              title="Tạo link chia sẻ chế độ lật trang 3D cho người khác xem"
+              title={t('Tạo link chia sẻ chế độ lật trang 3D cho người khác xem', 'Create a shareable 3D flipbook link')}
             >
               <Share2 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Chia sẻ link</span>
+              <span className="hidden sm:inline">{t('Chia sẻ link', 'Share Link')}</span>
             </button>
           )}
 
@@ -681,10 +687,10 @@ export const AlbumFlipbookModal: React.FC<AlbumFlipbookModalProps> = ({
                 onClose();
               }}
               className="h-9 px-3 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/15 text-stone-100 border border-white/10 flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-sky-400"
-              title="Quay lại chỉnh sửa trang đang xem"
+              title={t('Quay lại chỉnh sửa trang đang xem', 'Jump back to edit this spread')}
             >
               <Pencil className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Sửa trang này</span>
+              <span className="hidden sm:inline">{t('Sửa trang này', 'Edit Page')}</span>
             </button>
           )}
 
@@ -693,8 +699,8 @@ export const AlbumFlipbookModal: React.FC<AlbumFlipbookModalProps> = ({
             type="button"
             onClick={onClose}
             className="h-9 w-9 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/10 flex items-center justify-center transition cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-white"
-            title="Đóng chế độ lật trang (ESC)"
-            aria-label="Đóng"
+            title={t('Đóng chế độ lật trang (ESC)', 'Close flipbook (ESC)')}
+            aria-label={t('Đóng', 'Close')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -717,8 +723,8 @@ export const AlbumFlipbookModal: React.FC<AlbumFlipbookModalProps> = ({
           }}
           disabled={flippedCount === 0}
           className="hidden sm:flex absolute left-4 lg:left-7 z-30 w-11 h-11 rounded-full bg-black/45 hover:bg-black/70 text-white border border-white/15 items-center justify-center transition disabled:opacity-20 disabled:pointer-events-none cursor-pointer backdrop-blur-xs focus-visible:outline-2 focus-visible:outline-white"
-          title="Lật về trang trước (←)"
-          aria-label="Trang trước"
+          title={t('Lật về trang trước (←)', 'Previous page (←)')}
+          aria-label={t('Trang trước', 'Previous page')}
         >
           <ChevronLeft className="w-5 h-5" />
         </button>
@@ -732,8 +738,8 @@ export const AlbumFlipbookModal: React.FC<AlbumFlipbookModalProps> = ({
           }}
           disabled={flippedCount >= maxStep}
           className="hidden sm:flex absolute right-4 lg:right-7 z-30 w-11 h-11 rounded-full bg-black/45 hover:bg-black/70 text-white border border-white/15 items-center justify-center transition disabled:opacity-20 disabled:pointer-events-none cursor-pointer backdrop-blur-xs focus-visible:outline-2 focus-visible:outline-white"
-          title="Lật sang trang tiếp theo (→)"
-          aria-label="Trang sau"
+          title={t('Lật sang trang tiếp theo (→)', 'Next page (→)')}
+          aria-label={t('Trang sau', 'Next page')}
         >
           <ChevronRight className="w-5 h-5" />
         </button>
@@ -988,10 +994,10 @@ export const AlbumFlipbookModal: React.FC<AlbumFlipbookModalProps> = ({
               }}
               disabled={flippedCount === 0}
               className="h-10 px-3 rounded-lg bg-white/10 hover:bg-white/15 text-stone-200 text-xs font-medium flex items-center gap-1.5 transition disabled:opacity-25 disabled:pointer-events-none cursor-pointer whitespace-nowrap shrink-0"
-              title="Về đầu quyển album"
+              title={t('Về đầu quyển album', 'Back to Front Cover')}
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Về bìa đầu</span>
+              <span className="hidden sm:inline">{t('Về bìa đầu', 'Front Cover')}</span>
             </button>
 
             <div className="flex items-center gap-3">
@@ -1005,7 +1011,7 @@ export const AlbumFlipbookModal: React.FC<AlbumFlipbookModalProps> = ({
                 className="h-10 px-4 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium flex items-center gap-1.5 transition disabled:opacity-25 disabled:pointer-events-none cursor-pointer whitespace-nowrap shrink-0"
               >
                 <ChevronLeft className="w-4 h-4" />
-                <span>Lật lại</span>
+                <span>{t('Lật lại', 'Prev')}</span>
               </button>
 
               <span className="text-xs font-medium text-stone-200 tabular-nums whitespace-nowrap min-w-[96px] text-center">
@@ -1021,13 +1027,13 @@ export const AlbumFlipbookModal: React.FC<AlbumFlipbookModalProps> = ({
                 disabled={flippedCount >= maxStep}
                 className="h-10 px-4 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-25 disabled:pointer-events-none cursor-pointer whitespace-nowrap shrink-0"
               >
-                <span>Lật tiếp</span>
+                <span>{t('Lật tiếp', 'Next')}</span>
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
 
             <div className="hidden sm:flex items-center text-[11px] text-stone-400 whitespace-nowrap">
-              Bấm lên trang hoặc dùng phím ← → để lật
+              {t('Bấm lên trang hoặc dùng phím ← → để lật', 'Click page or use ← → keys to flip')}
             </div>
           </div>
         </div>

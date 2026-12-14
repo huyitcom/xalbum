@@ -15,6 +15,7 @@ import {
 import { AlbumPage } from '../types';
 import { PosterCanvas, getPosterBaseDimensions } from './PosterCanvas';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { auth } from '../utils/firebase';
 import { captureCanvasAsWebPreviewJpeg } from '../utils/albumExporter';
 import {
@@ -44,6 +45,7 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
   onOpenSharedView,
 }) => {
   const { user, signInWithGoogle } = useAuth();
+  const { t } = useLanguage();
 
   const [albumTitle, setAlbumTitle] = useState(projectName || 'Album Cưới');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -119,7 +121,7 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
       setCopiedKey(key);
       setTimeout(() => setCopiedKey(null), 2200);
     } catch {
-      setErrorMsg('Không thể sao chép tự động. Vui lòng chọn và copy đường dẫn thủ công.');
+      setErrorMsg(t('Không thể sao chép tự động. Vui lòng chọn và copy đường dẫn thủ công.', 'Unable to copy automatically. Please select and copy the link manually.'));
     }
   };
 
@@ -129,7 +131,7 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
     try {
       await signInWithGoogle();
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Đăng nhập Google chưa thành công. Vui lòng thử lại.');
+      setErrorMsg(err?.message || t('Đăng nhập Google chưa thành công. Vui lòng thử lại.', 'Google sign-in failed. Please try again.'));
     } finally {
       setSigningIn(false);
     }
@@ -137,11 +139,11 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
 
   const handleCreateShareLink = async () => {
     if (!auth.currentUser) {
-      setErrorMsg('Vui lòng đăng nhập tài khoản Google trước khi tạo link chia sẻ.');
+      setErrorMsg(t('Vui lòng đăng nhập tài khoản Google trước khi tạo link chia sẻ.', 'Please sign in with Google before creating a share link.'));
       return;
     }
     if (!pages || pages.length === 0) {
-      setErrorMsg('Album chưa có trang nào để chia sẻ.');
+      setErrorMsg(t('Album chưa có trang nào để chia sẻ.', 'This album has no pages to share.'));
       return;
     }
 
@@ -185,7 +187,7 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
         setProgress({
           current: i + 1,
           total,
-          message: `Đang xuất & tải ${item.label} (${i + 1}/${total})...`,
+          message: t(`Đang xuất & tải ${item.label} (${i + 1}/${total})...`, `Exporting & uploading ${item.label} (${i + 1}/${total})...`),
         });
 
         setCapturePage(item.page);
@@ -195,7 +197,7 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
           '[data-poster-surface="true"]'
         );
         if (!surfaceEl) {
-          throw new Error(`Không thể dựng khung xem trước cho ${item.label}.`);
+          throw new Error(t(`Không thể dựng khung xem trước cho ${item.label}.`, `Unable to render preview for ${item.label}.`));
         }
 
         const dataUrl = await captureCanvasAsWebPreviewJpeg(
@@ -217,7 +219,7 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
       setProgress({
         current: total,
         total,
-        message: 'Đang khởi tạo đường dẫn lật trang...',
+        message: t('Đang khởi tạo đường dẫn lật trang...', 'Creating your 3D flipbook link...'),
       });
 
       const referencePage = innerPages[0] || coverPage || pages[0];
@@ -237,22 +239,27 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
       setCreatedUrl(finalUrl);
 
       if (saveResult.savedTo === 'firestore') {
-        setSavedNotice('Link đã sẵn sàng! Bất kỳ ai nhận link đều xem lật trang 3D được ngay không cần đăng nhập.');
+        setSavedNotice(t('Link đã sẵn sàng! Bất kỳ ai nhận link đều xem lật trang 3D được ngay không cần đăng nhập.', 'Your link is ready! Anyone with the link can view the 3D flipbook without signing in.'));
         if (user?.uid) {
           const updatedList = await listMySharedAlbums(user.uid);
           setMyShares(updatedList);
         }
       } else {
         setSavedNotice(
-          'Link đã tạo thành công trên máy chủ hiện tại. Khi đưa lên Vercel, hãy cập nhật Firestore Rules trong Firebase Console để lưu đồng bộ trên cloud.'
+          t(
+            'Link đã tạo thành công trên máy chủ hiện tại. Khi đưa lên Vercel, hãy cập nhật Firestore Rules trong Firebase Console để lưu đồng bộ trên cloud.',
+            'Link created on the local server. Update Firestore Rules in Firebase Console to sync across deployments.'
+          )
         );
       }
     } catch (err: any) {
       console.error('[ShareFlipbookModal] Error creating share link:', err);
-      let friendly = err?.message || 'Không thể tạo link chia sẻ. Vui lòng thử lại.';
+      let friendly = err?.message || t('Không thể tạo link chia sẻ. Vui lòng thử lại.', 'Unable to create share link. Please try again.');
       if (friendly.includes('Missing or insufficient permissions') || friendly.includes('PERMISSION_DENIED')) {
-        friendly =
-          'Firestore chưa cấp quyền ghi cho bộ sưu tập sharedAlbums. Vui lòng cập nhật nội dung file firestore.rules lên Firebase Console rồi thử lại.';
+        friendly = t(
+          'Firestore chưa cấp quyền ghi cho bộ sưu tập sharedAlbums. Vui lòng cập nhật nội dung file firestore.rules lên Firebase Console rồi thử lại.',
+          'Firestore does not allow writes to sharedAlbums yet. Please update firestore.rules in Firebase Console and try again.'
+        );
       }
       setErrorMsg(friendly);
     } finally {
@@ -273,7 +280,7 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
         setCreatedUrl(null);
       }
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Không thể xóa link chia sẻ này.');
+      setErrorMsg(err?.message || t('Không thể xóa link chia sẻ này.', 'Could not delete this share link.'));
     } finally {
       setDeletingId(null);
     }
@@ -332,10 +339,10 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
             </div>
             <div>
               <h3 className="text-base font-bold text-stone-900 leading-tight">
-                Chia sẻ link lật trang 3D
+                {t('Chia sẻ link lật trang 3D', 'Share 3D Flipbook Link')}
               </h3>
               <p className="text-xs text-stone-500">
-                Xuất ảnh xem trước nhẹ, mở mượt trên Zalo & điện thoại
+                {t('Xuất ảnh xem trước nhẹ, mở mượt trên Zalo & điện thoại', 'Lightweight web previews that load smoothly on mobile')}
               </p>
             </div>
           </div>
@@ -344,7 +351,7 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
             onClick={onClose}
             disabled={isGenerating}
             className="p-1.5 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-lg transition disabled:opacity-40 cursor-pointer"
-            aria-label="Đóng"
+            aria-label={t('Đóng', 'Close')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -358,7 +365,10 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
               <div className="flex items-start gap-2.5">
                 <BookOpen className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                 <p className="text-xs text-amber-900 leading-relaxed">
-                  Đăng nhập nhanh bằng tài khoản Google để tạo link xem lật trang và quản lý/xóa các link bạn đã chia sẻ. Người nhận link xem được ngay mà không cần đăng nhập.
+                  {t(
+                    'Đăng nhập nhanh bằng tài khoản Google để tạo link xem lật trang và quản lý/xóa các link bạn đã chia sẻ. Người nhận link xem được ngay mà không cần đăng nhập.',
+                    'Sign in with Google to generate and manage your flipbook share links. Viewers can open your link immediately without signing in.'
+                  )}
                 </p>
               </div>
               <button
@@ -372,7 +382,7 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
                 ) : (
                   <LogIn className="w-4 h-4" />
                 )}
-                <span>Đăng nhập Google để tạo link</span>
+                <span>{t('Đăng nhập Google để tạo link', 'Sign in with Google to Create Link')}</span>
               </button>
             </div>
           ) : (
@@ -382,7 +392,7 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
                   htmlFor="share-album-title"
                   className="block text-xs font-semibold text-stone-700 mb-1.5"
                 >
-                  Tên hiển thị khi người xem mở album
+                  {t('Tên hiển thị khi người xem mở album', 'Album title shown to viewers')}
                 </label>
                 <input
                   id="share-album-title"
@@ -391,16 +401,16 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
                   value={albumTitle}
                   onChange={(e) => setAlbumTitle(e.target.value)}
                   disabled={isGenerating}
-                  placeholder="VD: Album Cưới Minh & Anh"
+                  placeholder={t('VD: Album Cưới Minh & Anh', 'e.g. Alex & Claire Wedding Album')}
                   className="w-full h-10 px-3 text-sm bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 text-stone-900 disabled:bg-stone-100"
                 />
               </div>
 
               <div className="flex items-center justify-between text-xs text-stone-500 bg-stone-50 px-3 py-2 rounded-xl border border-stone-200/70">
-                <span>Tổng số tờ sẽ xuất xem trước</span>
+                <span>{t('Tổng số tờ sẽ xuất xem trước', 'Total spreads to publish')}</span>
                 <span className="font-semibold text-stone-800 tabular-nums">
-                  {pages.length} tờ ({pages.filter((p) => !p.templateId?.startsWith('cover-')).length * 2} trang ruột
-                  {pages.some((p) => p.templateId?.startsWith('cover-')) ? ' + Bìa' : ''})
+                  {pages.length} {t('tờ', 'spreads')} ({pages.filter((p) => !p.templateId?.startsWith('cover-')).length * 2} {t('trang ruột', 'inner pages')}
+                  {pages.some((p) => p.templateId?.startsWith('cover-')) ? t(' + Bìa', ' + Cover') : ''})
                 </span>
               </div>
 
@@ -431,7 +441,7 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
                   className="w-full h-11 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
                 >
                   <Link2 className="w-4 h-4" />
-                  <span>{createdUrl ? 'Tạo link mới từ bản hiện tại' : 'Tạo link chia sẻ lật trang'}</span>
+                  <span>{createdUrl ? t('Tạo link mới từ bản hiện tại', 'Create New Link from Current Draft') : t('Tạo link chia sẻ lật trang', 'Generate Flipbook Share Link')}</span>
                 </button>
               )}
             </div>
@@ -450,7 +460,7 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
             <div className="p-4 rounded-xl bg-emerald-50/90 border border-emerald-200 space-y-3">
               <div className="flex items-center gap-2 text-xs font-bold text-emerald-800">
                 <Check className="w-4 h-4 text-emerald-600" />
-                <span>Đã tạo link chia sẻ thành công!</span>
+                <span>{t('Đã tạo link chia sẻ thành công!', 'Share link created successfully!')}</span>
               </div>
 
               <div className="flex items-center gap-2">
@@ -469,12 +479,12 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
                   {copiedKey === 'created' ? (
                     <>
                       <Check className="w-3.5 h-3.5" />
-                      <span>Đã chép</span>
+                      <span>{t('Đã chép', 'Copied')}</span>
                     </>
                   ) : (
                     <>
                       <Copy className="w-3.5 h-3.5" />
-                      <span>Sao chép</span>
+                      <span>{t('Sao chép', 'Copy')}</span>
                     </>
                   )}
                 </button>
@@ -494,7 +504,7 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
                   className="w-full h-9 rounded-lg bg-white hover:bg-emerald-100/60 text-emerald-900 border border-emerald-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
                 >
                   <Eye className="w-3.5 h-3.5" />
-                  <span>Mở xem thử giao diện người nhận</span>
+                  <span>{t('Mở xem thử giao diện người nhận', 'Preview Viewer Mode')}</span>
                 </button>
               )}
             </div>
@@ -505,14 +515,14 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
             <div className="pt-2 border-t border-stone-100 space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-stone-700">
-                  Link bạn đã chia sẻ gần đây
+                  {t('Link bạn đã chia sẻ gần đây', 'Your recent shared links')}
                 </span>
                 {loadingShares && <Loader2 className="w-3.5 h-3.5 animate-spin text-stone-400" />}
               </div>
 
               {!loadingShares && myShares.length === 0 ? (
                 <p className="text-xs text-stone-400 py-2">
-                  Chưa có link chia sẻ nào được lưu trên tài khoản này.
+                  {t('Chưa có link chia sẻ nào được lưu trên tài khoản này.', 'No shared flipbook links saved on this account yet.')}
                 </p>
               ) : (
                 <div className="space-y-2 max-h-44 overflow-y-auto pr-0.5">
@@ -528,7 +538,7 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
                             {item.title}
                           </div>
                           <div className="text-[11px] text-stone-500 tabular-nums">
-                            {item.pageCount} tờ · Mã: {item.shareId}
+                            {item.pageCount} {t('tờ', 'spreads')} · {t('Mã:', 'ID:')} {item.shareId}
                           </div>
                         </div>
 
@@ -537,7 +547,7 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
                             type="button"
                             onClick={() => handleCopy(url, item.shareId)}
                             className="h-8 px-2.5 rounded-lg bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 text-xs font-medium flex items-center gap-1 transition cursor-pointer"
-                            title="Sao chép link"
+                            title={t('Sao chép link', 'Copy link')}
                           >
                             {copiedKey === item.shareId ? (
                               <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -554,7 +564,7 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
                                 onOpenSharedView(item.shareId);
                               }}
                               className="h-8 w-8 rounded-lg bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 flex items-center justify-center transition cursor-pointer"
-                              title="Xem album này"
+                              title={t('Xem album này', 'View this album')}
                             >
                               <Eye className="w-3.5 h-3.5" />
                             </button>
@@ -565,7 +575,7 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
                             onClick={() => handleDeleteShare(item.shareId)}
                             disabled={deletingId === item.shareId}
                             className="h-8 w-8 rounded-lg bg-white hover:bg-rose-50 text-stone-500 hover:text-rose-600 border border-stone-200 flex items-center justify-center transition cursor-pointer disabled:opacity-40"
-                            title="Xóa link chia sẻ"
+                            title={t('Xóa link chia sẻ', 'Delete share link')}
                           >
                             {deletingId === item.shareId ? (
                               <Loader2 className="w-3.5 h-3.5 animate-spin" />

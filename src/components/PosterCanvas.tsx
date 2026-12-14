@@ -51,6 +51,91 @@ interface PosterCanvasProps {
 
 const NOOP = () => {};
 
+/**
+ * Renders a slot's photo with proper full-bleed cover framing even when CSS rotation is 90° or 270°.
+ * For 90°/270°, swaps width & height relative to the frame box so rotated images never leave white bars.
+ */
+const SlotRotatedImage: React.FC<{
+  src: string;
+  fallbackSrc: string | null;
+  index: number;
+  slotId: string;
+  posX: number;
+  posY: number;
+  zoom: number;
+  rotation: number;
+  filterCss: string;
+}> = ({ src, fallbackSrc, index, slotId, posX, posY, zoom, rotation, filterCss }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [boxDims, setBoxDims] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
+  const normalizedRot = ((rotation || 0) % 360 + 360) % 360;
+  const isQuarterTurn = normalizedRot === 90 || normalizedRot === 270;
+
+  useEffect(() => {
+    if (!isQuarterTurn) return;
+    const el = containerRef.current;
+    if (!el) return;
+    const measure = () => {
+      if (el.offsetWidth > 0 && el.offsetHeight > 0) {
+        setBoxDims({ w: el.offsetWidth, h: el.offsetHeight });
+      }
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isQuarterTurn]);
+
+  const useSwappedBox = isQuarterTurn && boxDims.w > 0 && boxDims.h > 0;
+
+  return (
+    <div ref={containerRef} className="w-full h-full relative overflow-hidden pointer-events-none">
+      <img
+        src={src}
+        alt={`Frame ${index + 1}`}
+        data-export-slot-img={index}
+        data-slot-id={slotId}
+        data-pos-x={posX}
+        data-pos-y={posY}
+        data-zoom={zoom}
+        data-rotation={normalizedRot}
+        data-filter={filterCss}
+        crossOrigin={src?.startsWith('http') ? 'anonymous' : undefined}
+        draggable={false}
+        onError={(e) => {
+          if (fallbackSrc && e.currentTarget.src !== fallbackSrc) {
+            e.currentTarget.src = fallbackSrc;
+          } else {
+            e.currentTarget.onerror = null;
+          }
+        }}
+        className={`${useSwappedBox ? '' : 'w-full h-full'} object-cover transition-transform duration-75 pointer-events-none select-none`}
+        style={
+          useSwappedBox
+            ? {
+                position: 'absolute',
+                left: '50%',
+                top: '50%',
+                width: `${boxDims.h}px`,
+                height: `${boxDims.w}px`,
+                maxWidth: 'none',
+                objectPosition: `${posX}% ${posY}%`,
+                transform: `translate(-50%, -50%) scale(${zoom}) rotate(${normalizedRot}deg)`,
+                transformOrigin: 'center center',
+                filter: filterCss,
+              }
+            : {
+                objectPosition: `${posX}% ${posY}%`,
+                transform: `scale(${zoom}) rotate(${normalizedRot}deg)`,
+                transformOrigin: normalizedRot !== 0 ? 'center center' : `${posX}% ${posY}%`,
+                filter: filterCss,
+              }
+        }
+      />
+    </div>
+  );
+};
+
 export const PosterCanvas: React.FC<PosterCanvasProps> = ({
   templateId,
   slots,
@@ -538,32 +623,16 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
 
           return (
           <div className="w-full h-full relative overflow-hidden pointer-events-none">
-            <img
+            <SlotRotatedImage
               src={finalSrc}
-              alt={`Frame ${index + 1}`}
-              data-export-slot-img={index}
-              data-slot-id={slot.imageUri || ''}
-              data-pos-x={posX}
-              data-pos-y={posY}
-              data-zoom={Math.max(1, slot.zoom || 1)}
-              data-rotation={slot.rotation || 0}
-              data-filter={filterCss}
-              crossOrigin={finalSrc?.startsWith('http') ? "anonymous" : undefined}
-              draggable={false}
-              onError={(e) => {
-                if (fallbackSrc && e.currentTarget.src !== fallbackSrc) {
-                  e.currentTarget.src = fallbackSrc;
-                } else {
-                  e.currentTarget.onerror = null;
-                }
-              }}
-              className="w-full h-full object-cover transition-transform duration-75 pointer-events-none select-none"
-              style={{
-                objectPosition: `${posX}% ${posY}%`,
-                transform: `scale(${Math.max(1, slot.zoom || 1)}) rotate(${slot.rotation || 0}deg)`,
-                transformOrigin: `${posX}% ${posY}%`,
-                filter: filterCss,
-              }}
+              fallbackSrc={fallbackSrc}
+              index={index}
+              slotId={slot.imageUri || ''}
+              posX={posX}
+              posY={posY}
+              zoom={Math.max(1, slot.zoom || 1)}
+              rotation={slot.rotation || 0}
+              filterCss={filterCss}
             />
 
             {/* Quick Actions (top right) */}
