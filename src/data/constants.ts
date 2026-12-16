@@ -814,7 +814,7 @@ export const COLOR_PRESETS = [
   { name: 'Đen Tuyền (Classic Black)', value: '#1c1917' },
   { name: 'Nâu Trầm (Warm Charcoal)', value: '#292524' },
   { name: 'Vàng Đồng (Rose Gold / Bronze)', value: '#b45309' },
-  { name: 'Đỏ Đô Wedding (Wine Red)', value: '#881337' },
+  { name: 'Đỏ Đô (Wine Red)', value: '#881337' },
   { name: 'Xanh Navy (Royal Blue)', value: '#1e3a8a' },
   { name: 'Xanh Rêu (Emerald Sage)', value: '#065f46' },
   { name: 'Trắng Sữa (Soft White)', value: '#f8fafc' },

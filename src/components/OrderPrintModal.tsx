@@ -206,8 +206,8 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
           email: customerEmail.trim(),
           address: customerAddress.trim() || 'Tư vấn giao hàng tận nơi',
         },
-        groomName: textConfig.groomName || 'Chú rể',
-        brideName: textConfig.brideName || 'Cô dâu',
+        groomName: textConfig.groomName || '',
+        brideName: textConfig.brideName || '',
         weddingDate: textConfig.dateText.replace('\n', ' - '),
         albumSize: `${currentSize} cm`,
         pageCount: totalPageCount,
@@ -261,9 +261,10 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
 
   const handleOpenZalo = () => {
     // Generate text message for Zalo
+    const albumTitleLine = [textConfig.groomName, textConfig.brideName].filter(Boolean).join(' & ');
     const message = encodeURIComponent(
-      `Chào Photobook Vietnam, tôi muốn đặt in Album Cưới ${currentSize}cm:\n` +
-      `- Dâu rể: ${textConfig.groomName || 'Chú rể'} & ${textConfig.brideName || 'Cô dâu'}\n` +
+      `Chào Photobook Vietnam, tôi muốn đặt in Album Ảnh ${currentSize}cm:\n` +
+      (albumTitleLine ? `- Tiêu đề / Tên trên bìa: ${albumTitleLine}\n` : '') +
       `- Kích thước: ${currentSize} cm\n` +
       `- Số trang thiết kế: ${totalPageCount} trang\n` +
       `- Chất liệu: ${currentMaterial.name}\n` +
@@ -467,7 +468,7 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1 flex items-center gap-1">
                         <Calendar className="w-3.5 h-3.5 text-stone-400" />
-                        {t('Ghi Chú Ngày Cưới / Yêu Cầu Đặc Biệt', 'Notes / Special Requests')}
+                        {t('Ghi Chú / Yêu Cầu Đặc Biệt', 'Notes / Special Requests')}
                       </label>
                       <input
                         type="text"
@@ -500,10 +501,12 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
                                   try {
                                     const dataUrl = await onGetDesignDataUrl();
                                     if (dataUrl) {
-                                      const groom = (textConfig.groomName || 'Groom').replace(/\s+/g, '_');
-                                      const bride = (textConfig.brideName || 'Bride').replace(/\s+/g, '_');
+                                      const titlePart = [textConfig.groomName, textConfig.brideName]
+                                        .filter((s) => typeof s === 'string' && s.trim())
+                                        .join('_')
+                                        .replace(/\s+/g, '_');
                                       const sizeCode = posterSettings.aspectRatio.replace(':', 'x');
-                                      const fileName = `Anh_Cong_${groom}_${bride}_${sizeCode}_300DPI_${Date.now()}.jpg`;
+                                      const fileName = `Photobook_Album_${titlePart ? `${titlePart}_` : ''}${sizeCode}_300DPI_${Date.now()}.jpg`;
                                       const link = document.createElement('a');
                                       link.download = fileName;
                                       link.href = dataUrl;
@@ -632,10 +635,14 @@ export const OrderPrintModal: React.FC<OrderPrintModalProps> = ({
                   <span className="text-stone-500">{t('Khách hàng:', 'Customer:')}</span>
                   <span className="font-semibold text-stone-800">{customerName || t('Khách hàng', 'Customer')} - {customerPhone}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-stone-500">{t('Dâu Rể:', 'Couple:')}</span>
-                  <span className="font-semibold text-stone-800">{textConfig.groomName} & {textConfig.brideName}</span>
-                </div>
+                {(textConfig.groomName || textConfig.brideName) && (
+                  <div className="flex justify-between">
+                    <span className="text-stone-500">{t('Tên / Tiêu đề bìa:', 'Album Title:')}</span>
+                    <span className="font-semibold text-stone-800">
+                      {[textConfig.groomName, textConfig.brideName].filter(Boolean).join(' & ')}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span className="text-stone-500">{t('Kích thước Album:', 'Album Size:')}</span>
                   <span className="font-semibold text-stone-800">{currentSize} ({totalPageCount} {t('trang', 'pages')})</span>

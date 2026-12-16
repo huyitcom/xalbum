@@ -32,7 +32,7 @@ export const SaveProjectModal: React.FC<SaveProjectModalProps> = ({
           hour: '2-digit',
           minute: '2-digit',
         }).format(new Date());
-        setName(`Album Cưới (${dateStr})`);
+        setName(`Album Ảnh (${dateStr})`);
       }
     }
   }, [isOpen, currentProjectName]);
@@ -92,7 +92,7 @@ export const SaveProjectModal: React.FC<SaveProjectModalProps> = ({
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Ví dụ: Album Cưới Linh & Tuấn..."
+                placeholder="Ví dụ: Album Kỷ Niệm Gia Đình, Du Lịch Đà Lạt..."
                 autoFocus
                 maxLength={60}
                 className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-300 rounded-xl text-stone-800 text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-sky-500 focus:bg-white transition"

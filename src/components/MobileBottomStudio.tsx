@@ -685,13 +685,13 @@ export const MobileBottomStudio: React.FC<MobileBottomStudioProps> = ({
                   <div className="flex items-center justify-between pb-1 border-b border-stone-200/60">
                     <span className="text-xs font-bold text-stone-800 uppercase tracking-wider flex items-center gap-1.5">
                       <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500/20" />
-                      Tên Cô Dâu & Chú Rể
+                      Tên & Tiêu Đề Bìa
                     </span>
                   </div>
 
-                  {/* Groom Name */}
+                  {/* Name / Title 1 */}
                   <div className="space-y-1">
-                    <label className="text-[11px] font-semibold text-stone-600 block">Tên Chú Rể</label>
+                    <label className="text-[11px] font-semibold text-stone-600 block">Tiêu Đề / Tên Chính 1</label>
                     <input
                       type="text"
                       value={textConfig?.groomName || ''}
@@ -736,9 +736,9 @@ export const MobileBottomStudio: React.FC<MobileBottomStudioProps> = ({
                     </div>
                   </div>
 
-                  {/* Bride Name */}
+                  {/* Name / Title 2 */}
                   <div className="space-y-1">
-                    <label className="text-[11px] font-semibold text-stone-600 block">Tên Cô Dâu</label>
+                    <label className="text-[11px] font-semibold text-stone-600 block">Tiêu Đề / Tên Chính 2</label>
                     <input
                       type="text"
                       value={textConfig?.brideName || ''}
@@ -755,11 +755,11 @@ export const MobileBottomStudio: React.FC<MobileBottomStudioProps> = ({
                     />
                   </div>
 
-                  {/* Wedding Date */}
+                  {/* Event Date */}
                   <div className="space-y-1">
                     <label className="text-[11px] font-semibold text-stone-600 flex items-center gap-1">
                       <Calendar className="w-3.5 h-3.5 text-stone-500" />
-                      Ngày Cưới / Năm
+                      Ngày Kỷ Niệm / Năm
                     </label>
                     <input
                       type="text"
@@ -791,14 +791,14 @@ export const MobileBottomStudio: React.FC<MobileBottomStudioProps> = ({
                           });
                         }
                       }}
-                      placeholder="VD: OUR WEDDING DAY"
+                      placeholder="VD: OUR MEMORIES"
                       className="w-full text-xs font-medium px-3 py-2 bg-white border border-stone-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none uppercase"
                     />
                   </div>
 
                   {/* Subtext / Quotes */}
                   <div className="space-y-1">
-                    <label className="text-[11px] font-semibold text-stone-600 block">Lời Chúc / Lời Thề Ước</label>
+                    <label className="text-[11px] font-semibold text-stone-600 block">Lời Chúc / Ghi Chú Kỷ Niệm</label>
                     <textarea
                       rows={2}
                       value={textConfig?.subtext || ''}
@@ -1105,7 +1105,7 @@ export const MobileBottomStudio: React.FC<MobileBottomStudioProps> = ({
                 {/* Background Color Presets */}
                 <div className="bg-stone-50 p-3.5 rounded-2xl border border-stone-200/80 space-y-2">
                   <span className="text-xs font-bold text-stone-800 uppercase tracking-wider block">
-                    Màu nền phông cưới
+                    Màu nền trang album
                   </span>
                   <div className="grid grid-cols-3 gap-2">
                     {BG_PRESETS.map((preset) => (

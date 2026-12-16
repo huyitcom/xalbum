@@ -162,7 +162,7 @@ export async function saveSharedAlbumMetadata(
     throw new Error('Mã chia sẻ không hợp lệ.');
   }
 
-  const sanitizedTitle = (params.title || 'Album Cưới').trim().slice(0, 120) || 'Album Cưới';
+  const sanitizedTitle = (params.title || 'Album Ảnh').trim().slice(0, 120) || 'Album Ảnh';
   const rawRatio = (params.aspectRatio || '50:35').trim();
   const sanitizedRatio = ASPECT_RATIO_RE.test(rawRatio) ? rawRatio.slice(0, 20) : '50:35';
   const sanitizedSpreads = params.spreads.slice(0, 60).map((sp, idx) => {
@@ -250,7 +250,7 @@ function sanitizeFetchedAlbum(raw: any): SharedAlbumData | null {
   return {
     shareId: raw.shareId,
     ownerUid: typeof raw.ownerUid === 'string' ? raw.ownerUid : '',
-    title: typeof raw.title === 'string' && raw.title.trim() ? raw.title.trim().slice(0, 120) : 'Album Cưới',
+    title: typeof raw.title === 'string' && raw.title.trim() ? raw.title.trim().slice(0, 120) : 'Album Ảnh',
     aspectRatio:
       typeof raw.aspectRatio === 'string' && ASPECT_RATIO_RE.test(raw.aspectRatio)
         ? raw.aspectRatio
@@ -329,14 +329,45 @@ export async function listMySharedAlbums(ownerUid: string): Promise<SharedAlbumD
 }
 
 /**
- * Deletes/revokes a shared album link owned by the current user.
+ * Deletes/revokes a shared album link owned by the current user and automatically
+ * removes its preview images and folder from Cloudinary (or local storage).
  */
-export async function deleteSharedAlbum(shareId: string): Promise<void> {
-  if (!isValidShareIdFormat(shareId)) return;
+export async function deleteSharedAlbum(
+  shareId: string
+): Promise<{ cloudinaryDeleted: boolean; deletedCount: number }> {
+  if (!isValidShareIdFormat(shareId)) {
+    return { cloudinaryDeleted: false, deletedCount: 0 };
+  }
+
+  let cloudinaryDeleted = false;
+  let deletedCount = 0;
+
+  // 1. Delete images & folder on Cloudinary / server FIRST while Firestore doc still exists for ownership verification
+  const idToken = await auth.currentUser?.getIdToken();
+  if (idToken) {
+    const res = await fetch(`/api/share/${encodeURIComponent(shareId)}`, {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+      },
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.success) {
+      throw new Error(
+        json?.error || 'Không thể xóa ảnh trên Cloudinary. Vui lòng thử lại.'
+      );
+    }
+    cloudinaryDeleted = Boolean(json.cloudinaryDeleted);
+    deletedCount = typeof json.deletedCount === 'number' ? json.deletedCount : 0;
+  }
+
+  // 2. Delete Firestore metadata doc so the link is permanently revoked
   const docPath = `sharedAlbums/${shareId}`;
   try {
     await deleteDoc(doc(db, 'sharedAlbums', shareId));
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, docPath);
   }
+
+  return { cloudinaryDeleted, deletedCount };
 }

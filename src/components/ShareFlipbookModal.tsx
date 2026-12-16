@@ -41,13 +41,13 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
   isOpen,
   onClose,
   pages,
-  projectName = 'Album Cưới',
+  projectName = 'Album Ảnh',
   onOpenSharedView,
 }) => {
   const { user, signInWithGoogle } = useAuth();
   const { t } = useLanguage();
 
-  const [albumTitle, setAlbumTitle] = useState(projectName || 'Album Cưới');
+  const [albumTitle, setAlbumTitle] = useState(projectName || 'Album Ảnh');
   const [isGenerating, setIsGenerating] = useState(false);
   const [progress, setProgress] = useState<{ current: number; total: number; message: string } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -68,7 +68,7 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      setAlbumTitle(projectName || 'Album Cưới');
+      setAlbumTitle(projectName || 'Album Ảnh');
       setErrorMsg(null);
       setSavedNotice(null);
     }
@@ -226,7 +226,7 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
       const saveResult = await saveSharedAlbumMetadata(
         {
           shareId,
-          title: albumTitle.trim() || projectName || 'Album Cưới',
+          title: albumTitle.trim() || projectName || 'Album Ảnh',
           aspectRatio: referencePage?.posterSettings?.aspectRatio || '50:35',
           hasCover: Boolean(coverPage),
           spreads: uploadedSpreads,
@@ -272,13 +272,22 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
   const handleDeleteShare = async (shareId: string) => {
     setDeletingId(shareId);
     setErrorMsg(null);
+    setSavedNotice(null);
     try {
-      await deleteSharedAlbum(shareId);
+      const result = await deleteSharedAlbum(shareId);
       setMyShares((prev) => prev.filter((item) => item.shareId !== shareId));
       if (createdShareId === shareId) {
         setCreatedShareId(null);
         setCreatedUrl(null);
       }
+      setSavedNotice(
+        result.cloudinaryDeleted
+          ? t(
+              'Đã xóa link chia sẻ và dọn sạch ảnh trên Cloudinary để giải phóng dung lượng.',
+              'Deleted share link and cleaned up images on Cloudinary.'
+            )
+          : t('Đã xóa link chia sẻ thành công.', 'Deleted share link successfully.')
+      );
     } catch (err: any) {
       setErrorMsg(err?.message || t('Không thể xóa link chia sẻ này.', 'Could not delete this share link.'));
     } finally {
@@ -401,7 +410,7 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
                   value={albumTitle}
                   onChange={(e) => setAlbumTitle(e.target.value)}
                   disabled={isGenerating}
-                  placeholder={t('VD: Album Cưới Minh & Anh', 'e.g. Alex & Claire Wedding Album')}
+                  placeholder={t('VD: Album Kỷ Niệm Gia Đình, Du Lịch...', 'e.g. Family Memories, Summer Trip...')}
                   className="w-full h-10 px-3 text-sm bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 text-stone-900 disabled:bg-stone-100"
                 />
               </div>
@@ -510,6 +519,13 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
             </div>
           )}
 
+          {savedNotice && !createdUrl && (
+            <div className="flex items-center gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
+              <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>{savedNotice}</span>
+            </div>
+          )}
+
           {/* Previously Shared Links by Current User */}
           {user && (
             <div className="pt-2 border-t border-stone-100 space-y-2.5">
@@ -575,7 +591,7 @@ export const ShareFlipbookModal: React.FC<ShareFlipbookModalProps> = ({
                             onClick={() => handleDeleteShare(item.shareId)}
                             disabled={deletingId === item.shareId}
                             className="h-8 w-8 rounded-lg bg-white hover:bg-rose-50 text-stone-500 hover:text-rose-600 border border-stone-200 flex items-center justify-center transition cursor-pointer disabled:opacity-40"
-                            title={t('Xóa link chia sẻ', 'Delete share link')}
+                            title={t('Xóa link & dọn ảnh trên Cloudinary', 'Delete link & clean up Cloudinary files')}
                           >
                             {deletingId === item.shareId ? (
                               <Loader2 className="w-3.5 h-3.5 animate-spin" />

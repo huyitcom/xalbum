@@ -96,7 +96,7 @@ export default function App() {
 
   // Current Project Tracking
   const [currentProjectId, setCurrentProjectId] = useState<string | null>(null);
-  const [currentProjectName, setCurrentProjectName] = useState<string>('Album Cưới 1');
+  const [currentProjectName, setCurrentProjectName] = useState<string>('Album Ảnh 1');
 
   // Auto-Save State
   const [hasRestoredSession, setHasRestoredSession] = useState<boolean>(false);
@@ -224,7 +224,7 @@ export default function App() {
     setHasRestoredSession(true);
     setShowRestorePrompt(false);
     setPendingRestoreSession(null);
-    showAlert(`Đã khôi phục dự án "${session.project.name || 'Album Cưới'}" thành công!`, 'success');
+    showAlert(`Đã khôi phục dự án "${session.project.name || 'Album Ảnh'}" thành công!`, 'success');
   };
 
   const handleStartNewProjectFromPrompt = async () => {
@@ -245,7 +245,7 @@ export default function App() {
     setSelectedTextId(null);
     setActiveSlotIndex(null);
     setCurrentProjectId(null);
-    setCurrentProjectName('Album Cưới Mới');
+    setCurrentProjectName('Album Ảnh Mới');
     setHasRestoredSession(true);
     setIsSetupComplete(false); // Opens InitialSetupModal so user selects size & pages
     setAutoSaveStatus('idle');
@@ -859,7 +859,7 @@ export default function App() {
         },
       }))
     );
-    showAlert('Đã áp dụng tên cô dâu chú rể & ngày cưới cho toàn bộ album!', 'success');
+    showAlert('Đã áp dụng tiêu đề & ngày kỷ niệm cho toàn bộ album!', 'success');
   };
 
   // Add a new custom overlay text
@@ -1211,7 +1211,7 @@ export default function App() {
         setPages(defaultPages);
         setActivePageIndex(0);
         setCurrentProjectId(null);
-        setCurrentProjectName('Album Cưới Mới');
+        setCurrentProjectName('Album Ảnh Mới');
         setIsSetupComplete(false);
         setSelectedTextId(null);
         setActiveSlotIndex(null);

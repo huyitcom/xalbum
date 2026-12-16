@@ -318,7 +318,7 @@ export function buildSavedProject(
 
   return {
     id,
-    name: name.trim() || 'Album Cưới không tên',
+    name: name.trim() || 'Album Ảnh không tên',
     createdAt: existingCreatedAt || now,
     updatedAt: now,
     pageCount: pages.length,

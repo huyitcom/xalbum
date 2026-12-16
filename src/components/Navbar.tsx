@@ -85,7 +85,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Project Name */}
         <div className="hidden">
           <span className="hidden font-medium text-stone-700 max-w-[140px] truncate" title={currentProjectName}>
-            {currentProjectName || t('Album Cưới', 'Wedding Album')}
+            {currentProjectName || t('Album Ảnh', 'Photo Album')}
           </span>
         </div>
       </div>

@@ -1094,7 +1094,7 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
                       color: textConfig.namesColor || '#1c1917',
                     },
                     className: 'text-xl sm:text-2xl font-bold tracking-wide uppercase',
-                    label: 'tên chú rể',
+                    label: 'tiêu đề / tên 1',
                   })}
                   {renderEditableText('connector', textConfig.connector, 'and', {
                     style: {
@@ -1110,7 +1110,7 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
                       color: textConfig.namesColor || '#1c1917',
                     },
                     className: 'text-xl sm:text-2xl font-bold tracking-wide uppercase',
-                    label: 'tên cô dâu',
+                    label: 'tiêu đề / tên 2',
                   })}
                 </div>
 
@@ -1118,7 +1118,7 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
                   as: 'p',
                   style: { fontFamily: textConfig.dateFont || 'Bodoni Moda, serif' },
                   className: 'text-xs font-semibold text-stone-600 tracking-widest mt-1 uppercase',
-                  label: 'ngày cưới',
+                  label: 'ngày kỷ niệm',
                 })}
               </div>
             </div>
@@ -1250,7 +1250,7 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
                     {renderEditableText('groomName', textConfig.groomName, 'TUẤN ANH', {
                       style: { fontFamily: 'Bodoni Moda, serif' },
                       className: 'text-2xl sm:text-3xl font-extrabold uppercase tracking-wide leading-tight text-white drop-shadow-md',
-                      label: 'tên chú rể',
+                      label: 'tiêu đề / tên 1',
                     })}
                     {renderEditableText('connector', textConfig.connector, 'and', {
                       style: { fontFamily: 'Playfair Display, Great Vibes, serif' },
@@ -1260,7 +1260,7 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
                     {renderEditableText('brideName', textConfig.brideName, 'BẢO NGỌC', {
                       style: { fontFamily: 'Bodoni Moda, serif' },
                       className: 'text-2xl sm:text-3xl font-extrabold uppercase tracking-wide leading-tight text-white drop-shadow-md',
-                      label: 'tên cô dâu',
+                      label: 'tiêu đề / tên 2',
                     })}
                   </div>
                   <div className="flex items-center gap-3 mt-2 text-[10px] font-mono text-stone-300 tracking-wider">
@@ -1358,7 +1358,7 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
                   {renderEditableText('groomName', textConfig.groomName, 'TUẤN ANH', {
                     style: { fontFamily: 'Bodoni Moda, serif' },
                     className: 'text-2xl font-bold uppercase text-stone-800 tracking-wider',
-                    label: 'tên chú rể',
+                    label: 'tiêu đề / tên 1',
                   })}
                   {renderEditableText('connector', textConfig.connector, '&', {
                     style: { fontFamily: 'Cormorant Garamond, serif' },
@@ -1368,14 +1368,14 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
                   {renderEditableText('brideName', textConfig.brideName, 'BẢO NGỌC', {
                     style: { fontFamily: 'Bodoni Moda, serif' },
                     className: 'text-2xl font-bold uppercase text-stone-800 tracking-wider',
-                    label: 'tên cô dâu',
+                    label: 'tiêu đề / tên 2',
                   })}
                 </div>
                 {renderEditableText('dateText', textConfig.dateText.replace('\n', ' • '), '10.06.2026', {
                   as: 'p',
                   style: { fontFamily: 'Cormorant Garamond, serif' },
                   className: 'text-xs text-stone-600 tracking-widest mt-1',
-                  label: 'ngày cưới',
+                  label: 'ngày kỷ niệm',
                 })}
               </div>
             </div>
@@ -1476,7 +1476,7 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
                   <div className="flex items-center gap-1.5 text-stone-600 text-[10px] sm:text-[11px] font-mono tracking-[0.2em] uppercase">
                     {renderEditableText('dateText', textConfig.dateText.replace('\n', ' • '), '10.06.2026', {
                       className: 'font-mono text-[10px] sm:text-[11px] tracking-[0.2em] uppercase text-stone-600 hover:text-amber-800 cursor-pointer',
-                      label: 'thời gian & ngày cưới',
+                      label: 'thời gian & ngày kỷ niệm',
                     })}
                   </div>
                 </div>
@@ -1484,19 +1484,19 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
                 {/* MIDDLE ROW: Left Vertical Gold Ribbon + Botanical Foliage & Main Photo */}
                 <div className="relative flex-1 my-2 flex items-center justify-end">
                   
-                  {/* Left Column: Vertical Gold Line & Couple Calligraphy */}
+                  {/* Left Column: Vertical Gold Line & Cover Calligraphy */}
                   <div className="absolute left-[3%] top-0 bottom-0 w-[28%] flex items-center justify-center z-20 pointer-events-none">
                     {/* Vertical Line Top to Bottom */}
                     <div className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-px bg-gradient-to-b from-amber-700/20 via-amber-700/50 to-amber-700/20" />
 
-                    {/* Vertical Couple Name Calligraphy */}
+                    {/* Vertical Cover Name Calligraphy */}
                     <div 
                       className="bg-white py-4 px-1.5 z-10 pointer-events-auto cursor-pointer flex items-center justify-center shadow-2xs hover:ring-2 hover:ring-amber-500/60 rounded-sm transition group/calligraphy relative select-none"
                       onClick={(e) => {
                         e.stopPropagation();
                         setEditingConfigKey('cover4CoupleNames');
                       }}
-                      title="Nhấp để sửa tên cô dâu & chú rể"
+                      title="Nhấp để sửa tên & tiêu đề"
                     >
                       <span
                         style={{
@@ -1510,13 +1510,13 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
                       </span>
                       {!isExporting && (
                         <span className="group-hover/calligraphy:flex hidden absolute -top-7 left-1/2 -translate-x-1/2 bg-stone-900/95 text-white text-[9px] font-sans font-medium px-2 py-0.5 rounded-md shadow-lg items-center gap-1 z-50 pointer-events-none whitespace-nowrap">
-                          ✏️ Sửa tên cô dâu & chú rể
+                          ✏️ Sửa tên & tiêu đề
                         </span>
                       )}
                     </div>
                   </div>
 
-                  {/* Centered Modal for Couple Names (Never clipped or hidden) */}
+                  {/* Centered Modal for Cover Names (Never clipped or hidden) */}
                   {editingConfigKey === 'cover4CoupleNames' && (
                     <div 
                       className="absolute inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-2xs p-3 animate-in fade-in duration-150 pointer-events-auto"
@@ -1532,7 +1532,7 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
                         <div className="flex items-center justify-between text-xs font-bold text-amber-900 border-b border-amber-100 pb-2">
                           <span className="flex items-center gap-1.5">
                             <span>✏️</span>
-                            <span>Sửa tên Cô Dâu & Chú Rể</span>
+                            <span>Sửa Tên & Tiêu Đề</span>
                           </span>
                           <button
                             type="button"
@@ -1544,7 +1544,7 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
                         </div>
                         <div className="flex flex-col gap-2">
                           <div>
-                            <label className="text-[11px] font-semibold text-stone-700 block mb-1">Tên Chú rể:</label>
+                            <label className="text-[11px] font-semibold text-stone-700 block mb-1">Tiêu đề / Tên 1:</label>
                             <input
                               type="text"
                               autoFocus
@@ -1559,7 +1559,7 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
                             />
                           </div>
                           <div>
-                            <label className="text-[11px] font-semibold text-stone-700 block mb-1">Tên Cô dâu:</label>
+                            <label className="text-[11px] font-semibold text-stone-700 block mb-1">Tiêu đề / Tên 2:</label>
                             <input
                               type="text"
                               value={textConfig.brideName || ''}
@@ -1645,7 +1645,7 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
                       as: 'div',
                       className: 'font-mono text-[8.5px] sm:text-[9.5px] tracking-[0.18em] uppercase text-stone-700 leading-tight cursor-pointer hover:text-amber-800',
                       multiline: true,
-                      label: 'địa điểm lễ cưới & tiệc',
+                      label: 'địa điểm & thông tin sự kiện',
                     })}
                   </div>
                   <div
@@ -1756,7 +1756,7 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
                     {renderEditableText('groomName', textConfig.groomName, 'JOHN', {
                       style: { fontFamily: 'Bodoni Moda, Playfair Display, serif' },
                       className: 'text-stone-900 font-bold text-sm sm:text-base tracking-[0.2em] uppercase hover:text-amber-800 cursor-pointer',
-                      label: 'tên chú rể',
+                      label: 'tiêu đề / tên 1',
                     })}
                     {renderEditableText('connector', textConfig.connector || '&', '&', {
                       style: { fontFamily: 'Bodoni Moda, Playfair Display, serif' },
@@ -1766,7 +1766,7 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
                     {renderEditableText('brideName', textConfig.brideName, 'EMMA', {
                       style: { fontFamily: 'Bodoni Moda, Playfair Display, serif' },
                       className: 'text-stone-900 font-bold text-sm sm:text-base tracking-[0.2em] uppercase hover:text-amber-800 cursor-pointer',
-                      label: 'tên cô dâu',
+                      label: 'tiêu đề / tên 2',
                     })}
                     <span style={{ fontFamily: 'Bodoni Moda, Playfair Display, serif' }} className="text-stone-900 font-bold text-sm sm:text-base tracking-[0.2em]">
                       'S
@@ -1774,10 +1774,10 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
                   </div>
 
                   <div className="shrink-0 z-30 pointer-events-auto">
-                    {renderEditableText('tagline', textConfig.tagline && textConfig.tagline !== 'SAVE THE DATE' && textConfig.tagline !== 'All we need\nis love...' && textConfig.tagline !== 'Save Our Date' ? textConfig.tagline : 'Wedding', 'Wedding', {
+                    {renderEditableText('tagline', textConfig.tagline && textConfig.tagline !== 'SAVE THE DATE' && textConfig.tagline !== 'All we need\nis love...' && textConfig.tagline !== 'Save Our Date' ? textConfig.tagline : 'Memories', 'Memories', {
                       style: { fontFamily: 'Pinyon Script, Great Vibes, Dancing Script, cursive' },
                       className: 'text-3xl sm:text-4xl md:text-5xl text-stone-900 font-normal italic leading-none hover:text-amber-800 cursor-pointer whitespace-nowrap',
-                      label: 'tiêu đề nghệ thuật (Wedding)',
+                      label: 'tiêu đề nghệ thuật',
                     })}
                   </div>
                 </div>
@@ -1816,7 +1816,7 @@ export const PosterCanvas: React.FC<PosterCanvasProps> = ({
                   >
                     {renderEditableText('dateText', textConfig.dateText && textConfig.dateText !== '10.06\n2024' ? textConfig.dateText : '21ST OCTOBER 2025', '21ST OCTOBER 2025', {
                       className: 'font-serif text-sm sm:text-base tracking-[0.28em] uppercase text-stone-900 hover:text-amber-800 cursor-pointer',
-                      label: 'ngày cưới',
+                      label: 'ngày kỷ niệm',
                     })}
                   </div>
                   <div className="text-[9px] sm:text-[10px] font-mono tracking-[0.35em] text-stone-500 uppercase mt-0.5">

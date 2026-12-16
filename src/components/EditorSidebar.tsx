@@ -120,11 +120,11 @@ export const TemplateThumbnail: React.FC<{ id?: string; slots?: import('../types
 
         {/* Front Cover (Right) */}
         <div className="w-[47%] h-full flex flex-col items-center justify-between p-1 bg-amber-50/40 rounded-[1px] border border-amber-800/20">
-          <div className="text-[5px] font-serif font-bold text-amber-900 tracking-widest uppercase">WEDDING</div>
+          <div className="text-[5px] font-serif font-bold text-amber-900 tracking-widest uppercase">MEMORIES</div>
           <div className="w-11 h-8 bg-stone-300 rounded-[1px] relative overflow-hidden shadow-2xs border border-amber-600/30">
             <ThumbnailSlot slot={slots?.[0]} />
           </div>
-          <div className="text-[4px] font-serif text-stone-700 font-semibold truncate max-w-full">ALBUM CƯỚI</div>
+          <div className="text-[4px] font-serif text-stone-700 font-semibold truncate max-w-full">PHOTOBOOK</div>
         </div>
       </div>
     );
@@ -2148,14 +2148,14 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
               <div className="flex items-center justify-between pb-1 border-b border-stone-200/60">
                 <span className="text-xs font-bold text-stone-800 uppercase tracking-wider flex items-center gap-1.5">
                   <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500/20" />
-                  {t('Tên Cô Dâu & Chú Rể', 'Couple Names')}
+                  {t('Tên & Tiêu Đề Bìa', 'Cover Names & Titles')}
                 </span>
               </div>
 
-              {/* Groom Name */}
+              {/* Name / Title 1 */}
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-stone-600 flex items-center justify-between">
-                  <span>{t('Tên Chú Rể', 'Groom Name')}</span>
+                  <span>{t('Tiêu Đề / Tên Chính 1', 'Title / Name 1')}</span>
                   <span className="text-[10px] text-stone-400 font-normal">{t('Hiển thị trên bìa & gáy', 'Shown on cover & spine')}</span>
                 </label>
                 <input
@@ -2204,10 +2204,10 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                 </div>
               </div>
 
-              {/* Bride Name */}
+              {/* Name / Title 2 */}
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-stone-600 flex items-center justify-between">
-                  <span>{t('Tên Cô Dâu', 'Bride Name')}</span>
+                  <span>{t('Tiêu Đề / Tên Chính 2', 'Title / Name 2')}</span>
                   <span className="text-[10px] text-stone-400 font-normal">{t('Hiển thị trên bìa & gáy', 'Shown on cover & spine')}</span>
                 </label>
                 <input
@@ -2226,12 +2226,12 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                 />
               </div>
 
-              {/* Wedding Date */}
+              {/* Event / Milestone Date */}
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-stone-600 flex items-center justify-between">
                   <span className="flex items-center gap-1">
                     <Calendar className="w-3.5 h-3.5 text-stone-500" />
-                    {t('Ngày Cưới / Năm', 'Wedding Date / Year')}
+                    {t('Ngày Kỷ Niệm / Năm', 'Date / Year')}
                   </span>
                 </label>
                 <input
@@ -2266,7 +2266,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                       });
                     }
                   }}
-                  placeholder={t('VD: OUR WEDDING DAY hoặc SAVE THE DATE', 'e.g. OUR WEDDING DAY or SAVE THE DATE')}
+                  placeholder={t('VD: OUR MEMORIES hoặc SUMMER 2026', 'e.g. OUR MEMORIES or SUMMER 2026')}
                   className="w-full text-xs font-medium px-3 py-2 bg-white border border-stone-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none transition shadow-2xs uppercase"
                 />
               </div>
@@ -2274,7 +2274,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
               {/* Subtext / Quotes */}
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-stone-600 flex items-center justify-between">
-                  <span>{t('Lời Chúc / Lời Thề Ước (Trích dẫn)', 'Quote / Dedication')}</span>
+                  <span>{t('Lời Chúc / Ghi Chú Kỷ Niệm (Trích dẫn)', 'Quote / Caption')}</span>
                 </label>
                 <textarea
                   rows={3}
@@ -2287,7 +2287,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                       });
                     }
                   }}
-                  placeholder={t('Nhập lời chúc, câu châm ngôn hoặc trích dẫn tình yêu...', 'Enter a wedding quote or dedication...')}
+                  placeholder={t('Nhập lời chúc, câu châm ngôn hoặc ghi chú kỷ niệm...', 'Enter a quote, caption, or dedication...')}
                   className="w-full text-xs p-2.5 bg-white border border-stone-300 rounded-xl focus:ring-2 focus:ring-sky-500 focus:outline-none transition shadow-2xs resize-none"
                 />
 
@@ -2722,7 +2722,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
             {/* Background Color Presets */}
             <div className="bg-stone-50 p-3.5 rounded-2xl border border-stone-200/80 space-y-2">
               <span className="text-xs font-bold text-stone-800 uppercase tracking-wider block">
-                {t('Màu Nền Phông Cưới', 'Page Background Color')}
+                {t('Màu Nền Trang Album', 'Page Background Color')}
               </span>
               <div className="grid grid-cols-3 gap-2">
                 {BG_PRESETS.map((preset) => (

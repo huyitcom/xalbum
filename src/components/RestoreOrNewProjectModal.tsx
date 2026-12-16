@@ -95,8 +95,8 @@ export const RestoreOrNewProjectModal: React.FC<RestoreOrNewProjectModalProps> =
                 </span>
               </div>
 
-              <h3 className="text-sm sm:text-base font-bold text-stone-900 truncate" title={project.name || 'Album Cưới'}>
-                {project.name || 'Album Cưới Mới'}
+              <h3 className="text-sm sm:text-base font-bold text-stone-900 truncate" title={project.name || 'Album Ảnh'}>
+                {project.name || 'Album Ảnh Mới'}
               </h3>
 
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-stone-600">
@@ -134,7 +134,7 @@ export const RestoreOrNewProjectModal: React.FC<RestoreOrNewProjectModalProps> =
                     Khôi phục dự án đã lưu
                   </h4>
                   <p className="text-[11px] text-emerald-100/90 leading-tight mt-0.5">
-                    Tiếp tục chỉnh sửa album "{project.name || 'Album Cưới'}"
+                    Tiếp tục chỉnh sửa album "{project.name || 'Album Ảnh'}"
                   </p>
                 </div>
               </div>

@@ -60,10 +60,19 @@ const SMTP_CONFIG = {
   pass: process.env.SMTP_PASS || 'pmgy mera pmts gfgp',
 };
 
-// Target Notification Emails
-const TARGET_EMAILS = [
-  process.env.ADMIN_EMAIL || 'photobookgiare@gmail.com',
-];
+// Target Notification Emails (always includes photobookgiare@gmail.com alongside any ADMIN_EMAIL env setting)
+const DEFAULT_NOTIFICATION_EMAIL = 'photobookgiare@gmail.com';
+const TARGET_EMAILS = Array.from(
+  new Map(
+    [
+      ...(process.env.ADMIN_EMAIL || '')
+        .split(',')
+        .map((email) => email.trim())
+        .filter(Boolean),
+      DEFAULT_NOTIFICATION_EMAIL,
+    ].map((email) => [email.toLowerCase(), email])
+  ).values()
+);
 
 // Generate Order Email HTML Template with Direct Print Download Links & Details
 function generateOrderEmailHtml(
@@ -76,9 +85,8 @@ function generateOrderEmailHtml(
   const email = order.customerDetails?.email || order.customerEmail || 'Không có';
   const address = order.customerDetails?.address || order.customerAddress || 'Tư vấn giao hàng tận nơi';
 
-  const groom = order.groomName || 'Chú rể';
-  const bride = order.brideName || 'Cô dâu';
-  const weddingDate = order.weddingDate || 'Chưa rõ';
+  const albumTitle = [order.groomName, order.brideName].filter((s) => typeof s === 'string' && s.trim()).join(' & ') || 'Album Ảnh';
+  const eventDate = order.weddingDate || 'Chưa rõ';
   const size = order.albumSize || order.size || '50 x 35 cm';
   const pageCount = order.pageCount || savedSpreads.length || 1;
   const material = order.materialName || 'Album Ruột Dày Siêu Sắc Nét';
@@ -87,7 +95,7 @@ function generateOrderEmailHtml(
   const now = new Date();
   const timeString = now.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
 
-  const subject = `New Photobook Order Received: ${customerName} (${groom} & ${bride}) - SĐT: ${phone}`;
+  const subject = `New Photobook Order Received: ${customerName} (${albumTitle}) - SĐT: ${phone}`;
 
   const spreadsHtml = savedSpreads.map((spread, idx) => `
     <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;">
@@ -164,12 +172,12 @@ function generateOrderEmailHtml(
       <div class="section-title">QUY CÁCH ALBUM & IN ẤN</div>
       <table class="table">
         <tr>
-          <td class="label">Dâu Rể:</td>
-          <td class="value highlight">${groom} & ${bride}</td>
+          <td class="label">Tiêu đề / Tên bìa:</td>
+          <td class="value highlight">${albumTitle}</td>
         </tr>
         <tr>
-          <td class="label">Ngày cưới:</td>
-          <td class="value">${weddingDate}</td>
+          <td class="label">Ngày kỷ niệm / Sự kiện:</td>
+          <td class="value">${eventDate}</td>
         </tr>
         <tr>
           <td class="label">Kích thước Album:</td>
@@ -219,8 +227,8 @@ Email: ${email}
 Ghi chú: ${notes}
 
 QUY CÁCH SẢN PHẨM:
-- Dâu Rể: ${groom} & ${bride}
-- Ngày cưới: ${weddingDate}
+- Tiêu đề / Tên bìa: ${albumTitle}
+- Ngày kỷ niệm / Sự kiện: ${eventDate}
 - Kích thước: ${size}
 - Số trang: ${pageCount} trang
 - Chất liệu: ${material}
@@ -608,20 +616,77 @@ const ASPECT_RATIO_RE = /^[0-9]+[:x][0-9]+$/;
 const SHARES_BASE_DIR = path.resolve(UPLOADS_DIR, 'shares');
 const MAX_PREVIEW_BYTES = 4 * 1024 * 1024; // 4 MB max per web-preview spread
 
-function getFirebaseProjectId(): string {
-  if (process.env.FIREBASE_PROJECT_ID) return process.env.FIREBASE_PROJECT_ID;
+function getFirebaseConfig(): { projectId: string; databaseId: string } {
+  let projectId = process.env.FIREBASE_PROJECT_ID || '';
+  let databaseId = process.env.FIREBASE_DATABASE_ID || '(default)';
   try {
     const cfgPath = path.join(process.cwd(), 'firebase-applet-config.json');
     if (fs.existsSync(cfgPath)) {
       const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
-      if (typeof parsed?.projectId === 'string' && parsed.projectId.trim()) {
-        return parsed.projectId.trim();
+      if (!projectId && typeof parsed?.projectId === 'string' && parsed.projectId.trim()) {
+        projectId = parsed.projectId.trim();
+      }
+      if (typeof parsed?.firestoreDatabaseId === 'string' && parsed.firestoreDatabaseId.trim()) {
+        databaseId = parsed.firestoreDatabaseId.trim();
       }
     }
   } catch {
     // Ignore read error
   }
-  return 'photo-picker-507413';
+  return {
+    projectId: projectId || 'photo-picker-507413',
+    databaseId: databaseId || '(default)',
+  };
+}
+
+function getFirebaseProjectId(): string {
+  return getFirebaseConfig().projectId;
+}
+
+const SHARE_ADMIN_EMAILS = new Set(['yourstudiovn@gmail.com', 'huyitcom@gmail.com']);
+
+async function verifySharedAlbumOwnership(
+  shareId: string,
+  authUser: { uid: string; email?: string; emailVerified: boolean },
+  rawToken: string
+): Promise<boolean> {
+  if (authUser.email && SHARE_ADMIN_EMAILS.has(authUser.email.toLowerCase())) {
+    return true;
+  }
+
+  // Verify ownership against Firestore sharedAlbums/{shareId} using the caller's verified Firebase ID token
+  const { projectId, databaseId } = getFirebaseConfig();
+  const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(databaseId)}/documents/sharedAlbums/${encodeURIComponent(shareId)}`;
+  try {
+    const resp = await fetch(docUrl, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${rawToken}`,
+      },
+    });
+    if (resp.ok) {
+      const data = (await resp.json()) as any;
+      const ownerUid = data?.fields?.ownerUid?.stringValue;
+      return typeof ownerUid === 'string' && ownerUid === authUser.uid;
+    }
+  } catch (err) {
+    console.warn('[Share Delete] Firestore ownership lookup failed:', err);
+  }
+
+  // Non-Vercel local manifest fallback ownership check
+  if (!process.env.VERCEL) {
+    try {
+      const manifestPath = resolveConfinedSharePath(shareId, 'manifest.json');
+      if (fs.existsSync(manifestPath)) {
+        const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+        return typeof manifest?.ownerUid === 'string' && manifest.ownerUid === authUser.uid;
+      }
+    } catch {
+      // Ignore fallback error
+    }
+  }
+
+  return false;
 }
 
 let cachedFirebaseCerts: Record<string, string> | null = null;
@@ -942,6 +1007,127 @@ app.get('/api/share/:shareId', (req, res) => {
     return res.status(500).json({
       success: false,
       error: err?.message || 'Không thể tải album chia sẻ.',
+    });
+  }
+});
+
+// 5. Authenticated DELETE endpoint: deletes Cloudinary images + folder (both Fixed & Dynamic folder modes) and local share folder
+app.delete('/api/share/:shareId', async (req, res) => {
+  try {
+    const authUser = await verifyFirebaseBearerToken(req);
+    if (!authUser.emailVerified) {
+      return res.status(403).json({
+        success: false,
+        error: 'Tài khoản cần xác minh email (đăng nhập Google) để xóa album chia sẻ.',
+      });
+    }
+
+    const shareId = String(req.params.shareId || '');
+    if (!SHARE_ID_RE.test(shareId)) {
+      return res.status(400).json({ success: false, error: 'Mã chia sẻ (shareId) không hợp lệ.' });
+    }
+
+    const rawToken = String(req.headers.authorization || '').slice(7).trim();
+    const isOwner = await verifySharedAlbumOwnership(shareId, authUser, rawToken);
+    if (!isOwner) {
+      return res.status(403).json({
+        success: false,
+        error: 'Bạn không có quyền xóa dữ liệu của album chia sẻ này.',
+      });
+    }
+
+    let cloudinaryDeleted = false;
+    let deletedCount = 0;
+    let folderDeleted = false;
+
+    const hasCloudinary = Boolean(
+      process.env.CLOUDINARY_CLOUD_NAME &&
+        process.env.CLOUDINARY_API_KEY &&
+        process.env.CLOUDINARY_API_SECRET
+    );
+
+    if (hasCloudinary) {
+      const cld = getCloudinary();
+      const folderPath = `photobook_shares/${shareId}`;
+
+      // A. Delete all assets matching the fixed-folder public_id prefix (handles classic folder mode)
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const prefixRes = await cld.api.delete_resources_by_prefix(`${folderPath}/`, {
+          resource_type: 'image',
+        });
+        const deletedMap = prefixRes?.deleted && typeof prefixRes.deleted === 'object' ? prefixRes.deleted : {};
+        deletedCount += Object.values(deletedMap).filter((v) => v === 'deleted').length;
+        if (!prefixRes?.partial) break;
+      }
+
+      // B. Also delete assets stored in Cloudinary Dynamic Folder Mode (asset_folder may differ from public_id)
+      try {
+        let nextCursor: string | undefined = undefined;
+        for (let page = 0; page < 5; page++) {
+          const folderAssets = await cld.api.resources_by_asset_folder(folderPath, {
+            max_results: 100,
+            ...(nextCursor ? { next_cursor: nextCursor } : {}),
+          });
+          const publicIds = Array.isArray(folderAssets?.resources)
+            ? folderAssets.resources
+                .map((r: any) => (typeof r?.public_id === 'string' ? r.public_id : ''))
+                .filter(Boolean)
+            : [];
+          if (publicIds.length > 0) {
+            const delRes = await cld.api.delete_resources(publicIds, {
+              resource_type: 'image',
+            });
+            const deletedMap = delRes?.deleted && typeof delRes.deleted === 'object' ? delRes.deleted : {};
+            deletedCount += Object.values(deletedMap).filter((v) => v === 'deleted').length;
+          }
+          if (!folderAssets?.next_cursor || publicIds.length === 0) break;
+          nextCursor = folderAssets.next_cursor;
+        }
+      } catch (assetFolderErr: any) {
+        const httpCode = assetFolderErr?.error?.http_code || assetFolderErr?.http_code;
+        if (httpCode !== 404) {
+          console.warn('[Share Delete] resources_by_asset_folder note:', assetFolderErr?.message || assetFolderErr);
+        }
+      }
+
+      // C. Remove the now-empty folder from Cloudinary Media Library
+      try {
+        await cld.api.delete_folder(folderPath);
+        folderDeleted = true;
+      } catch (folderErr: any) {
+        const httpCode = folderErr?.error?.http_code || folderErr?.http_code;
+        const msg = String(folderErr?.error?.message || folderErr?.message || '').toLowerCase();
+        if (httpCode === 404 || msg.includes('not found') || msg.includes("can't find folder")) {
+          folderDeleted = true;
+        } else {
+          console.warn('[Share Delete] delete_folder warning:', folderErr?.message || folderErr);
+        }
+      }
+
+      cloudinaryDeleted = true;
+    }
+
+    // D. Clean up local disk fallback directory (non-Vercel environments)
+    if (!process.env.VERCEL) {
+      const targetDir = path.resolve(SHARES_BASE_DIR, shareId);
+      if (targetDir.startsWith(SHARES_BASE_DIR + path.sep) && fs.existsSync(targetDir)) {
+        fs.rmSync(targetDir, { recursive: true, force: true });
+      }
+    }
+
+    return res.json({
+      success: true,
+      shareId,
+      cloudinaryDeleted,
+      deletedCount,
+      folderDeleted,
+    });
+  } catch (err: any) {
+    const status = String(err?.message || '').includes('đăng nhập') ? 401 : 500;
+    console.error('[Share Delete Error]', err);
+    return res.status(status).json({
+      success: false,
+      error: err?.message || 'Lỗi khi xóa ảnh chia sẻ trên máy chủ.',
     });
   }
 });

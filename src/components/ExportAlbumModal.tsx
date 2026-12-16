@@ -56,7 +56,8 @@ export const ExportAlbumModal: React.FC<ExportAlbumModalProps> = ({
     try {
       setIsExportingZip(true);
       const zip = new JSZip();
-      const folder = zip.folder('Album_Cuoi_50x35cm');
+      const sizeStr = (pages[0]?.posterSettings?.aspectRatio || '50:35').replace(':', 'x') + 'cm';
+      const folder = zip.folder(`Photobook_Album_${sizeStr}`);
 
       for (let i = 0; i < pages.length; i++) {
         const page = pages[i];
@@ -101,10 +102,9 @@ export const ExportAlbumModal: React.FC<ExportAlbumModalProps> = ({
         compressionOptions: { level: 6 },
       });
 
-      const sizeStr = (pages[0]?.posterSettings?.aspectRatio || '50:20').replace(':', 'x') + 'cm';
       const link = document.createElement('a');
       link.href = URL.createObjectURL(zipBlob);
-      link.download = `Album_Cuoi_${sizeStr}_Tron_Bo_${pages.length}_Trang.zip`;
+      link.download = `Photobook_Album_${sizeStr}_Tron_Bo_${pages.length}_Trang.zip`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

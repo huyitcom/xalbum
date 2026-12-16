@@ -204,7 +204,7 @@ export const AlbumFlipbookModal: React.FC<AlbumFlipbookModalProps> = ({
   isOpen,
   onClose,
   pages,
-  projectName = 'Album Cưới',
+  projectName = 'Album Ảnh',
   onJumpToEditPage,
   onOpenShareModal,
 }) => {
@@ -623,7 +623,7 @@ export const AlbumFlipbookModal: React.FC<AlbumFlipbookModalProps> = ({
         <div className="flex items-center gap-3 min-w-0">
           <BookOpen className="w-4 h-4 text-amber-400 shrink-0" />
           <h2 className="text-sm font-semibold tracking-tight text-white truncate">
-            {projectName || t('Album Cưới', 'Wedding Album')}
+            {projectName || t('Album Ảnh', 'Photo Album')}
           </h2>
           <span className="hidden sm:inline text-stone-500" aria-hidden="true">
             ·
